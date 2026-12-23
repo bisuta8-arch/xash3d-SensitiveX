@@ -49,6 +49,7 @@ CMake is the single approved build system for new SensitiveX modules. Waf is not
 | TextureReader | Texture descriptors, indexed pixels, and RGB palettes | Source and tests added |
 | TextureDecoder | Indexed palette conversion to CPU-side RGBA8 pixels | Source and tests added |
 | Texture Editor Core | RGBA document, edit buffer, pixel operations, undo/redo | Source and tests added |
+| Brush Engine | Circular/square stamps, opacity, eraser, atomic undo step | Source and tests added |
 | Sequence reader | Sequence and animation data | Planned |
 
 **Validation note:** CMake targets and CTest entries are registered, but a complete local CMake build and test run has not yet been verified.
@@ -62,8 +63,9 @@ SensitiveX follows an independent architecture with selective Xash3D FWGS integr
 1. Build the current CMake project and run all registered tests.
 2. Assemble decoded vertices, normals, and triangle commands into CPU geometry.
 3. Connect decoded GoldSrc textures to TextureDocument.
-4. Add image import/export and bounded undo history.
-5. Build the desktop and Android Texture Editor UI.
+4. Add rectangle selection and selection-aware editing.
+5. Add image import/export and bounded undo history.
+6. Build the desktop and Android Texture Editor UI.
 
 ## Repository Structure
 
