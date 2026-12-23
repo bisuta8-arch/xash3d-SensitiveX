@@ -84,7 +84,9 @@ ImageIoResult decode_bmp(std::span<const std::uint8_t> bytes) {
     const auto width = static_cast<std::uint32_t>(raw_width);
     const auto height = static_cast<std::uint32_t>(raw_height < 0 ? -raw_height : raw_height);
     std::size_t pixel_count{};
-    if (!checked_image_size(width, height, sizeof(Rgba8), pixel_count)) {
+    // The vector stores Rgba8 elements, so allocate width * height elements,
+    // not width * height * sizeof(Rgba8) elements.
+    if (!checked_image_size(width, height, 1U, pixel_count)) {
         result.error = ImageIoError::SizeOverflow;
         return result;
     }
