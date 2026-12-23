@@ -41,4 +41,4 @@ Generated fixtures cover a valid descriptor and nested submodel range, negative 
 
 ## Next step
 
-Decode `mstudiomodel_t` records into a SubModelReader, validating each submodel's mesh, vertex, normal, and group array ranges before decoding those arrays.
+SubModelReader now decodes the 112-byte `mstudiomodel_t` descriptor and validates mesh, vertex-bone-info, vertex, normal-bone-info, and normal array ranges. Mesh records and triangle command streams are the next stage.
