@@ -1,5 +1,6 @@
 #include "texture/bmp_codec.hpp"
 
+#include <iostream>
 #include <utility>
 
 using namespace sx::texture;
@@ -79,8 +80,16 @@ bool dispatches_bmp_by_signature() {
 }
 
 int main() {
-    return bmp_round_trip_24_and_32_bit()
-        && handles_row_padding_and_top_down_images()
-        && rejects_invalid_header_and_pixel_offset()
-        && dispatches_bmp_by_signature() ? 0 : 1;
+    bool passed = true;
+    const auto run = [&passed](const char* name, bool (*test)()) {
+        if (!test()) {
+            std::cerr << "FAILED: " << name << '\\n';
+            passed = false;
+        }
+    };
+    run("bmp_round_trip_24_and_32_bit", bmp_round_trip_24_and_32_bit);
+    run("handles_row_padding_and_top_down_images", handles_row_padding_and_top_down_images);
+    run("rejects_invalid_header_and_pixel_offset", rejects_invalid_header_and_pixel_offset);
+    run("dispatches_bmp_by_signature", dispatches_bmp_by_signature);
+    return passed ? 0 : 1;
 }
