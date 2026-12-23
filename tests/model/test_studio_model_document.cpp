@@ -2,6 +2,7 @@
 #include "palette/studio_texture_palette_session.hpp"
 
 #include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <iostream>
@@ -60,11 +61,17 @@ std::vector<std::byte> make_one_mesh_mdl()
     constexpr std::size_t body_part_offset = 1097;
     constexpr std::size_t sub_model_offset = body_part_offset + 76;
     constexpr std::size_t mesh_offset = sub_model_offset + 112;
-    constexpr std::size_t file_size = mesh_offset + 20;
+    constexpr std::size_t vertex_info_offset = mesh_offset + 20;
+    constexpr std::size_t vertex_data_offset = vertex_info_offset + 3;
+    constexpr std::size_t normal_info_offset = vertex_data_offset + 36;
+    constexpr std::size_t normal_data_offset = normal_info_offset + 1;
+    constexpr std::size_t command_offset = normal_data_offset + 12;
+    constexpr std::size_t file_size = command_offset + 28;
 
     auto bytes = make_one_texture_mdl();
     bytes.resize(file_size);
     write_i32(bytes, 72, static_cast<std::int32_t>(file_size));
+    write_i32(bytes, 140, 1); // one bone
     write_i32(bytes, 204, 1);
     write_i32(bytes, 208, static_cast<std::int32_t>(body_part_offset));
 
@@ -74,12 +81,46 @@ std::vector<std::byte> make_one_mesh_mdl()
 
     write_i32(bytes, sub_model_offset + 72, 1);
     write_i32(bytes, sub_model_offset + 76, static_cast<std::int32_t>(mesh_offset));
+    write_i32(bytes, sub_model_offset + 80, 3);
+    write_i32(bytes, sub_model_offset + 84, static_cast<std::int32_t>(vertex_info_offset));
+    write_i32(bytes, sub_model_offset + 88, static_cast<std::int32_t>(vertex_data_offset));
+    write_i32(bytes, sub_model_offset + 92, 1);
+    write_i32(bytes, sub_model_offset + 96, static_cast<std::int32_t>(normal_info_offset));
+    write_i32(bytes, sub_model_offset + 100, static_cast<std::int32_t>(normal_data_offset));
 
-    write_i32(bytes, mesh_offset, 0);
-    write_i32(bytes, mesh_offset + 4, 0);
+    write_i32(bytes, mesh_offset, 1);
+    write_i32(bytes, mesh_offset + 4, static_cast<std::int32_t>(command_offset));
     write_i32(bytes, mesh_offset + 8, 0);
-    write_i32(bytes, mesh_offset + 12, 0);
+    write_i32(bytes, mesh_offset + 12, 1);
     write_i32(bytes, mesh_offset + 16, 0);
+
+    const auto write_f32 = [&](std::size_t at, float value) {
+        write_i32(bytes, at, static_cast<std::int32_t>(std::bit_cast<std::uint32_t>(value)));
+    };
+    for (std::size_t i = 0; i < 3; ++i) bytes[vertex_info_offset + i] = std::byte{0};
+    write_f32(bytes, vertex_data_offset, 0.0f);
+    write_f32(bytes, vertex_data_offset + 4, 0.0f);
+    write_f32(bytes, vertex_data_offset + 8, 0.0f);
+    write_f32(bytes, vertex_data_offset + 12, 1.0f);
+    write_f32(bytes, vertex_data_offset + 16, 0.0f);
+    write_f32(bytes, vertex_data_offset + 20, 0.0f);
+    write_f32(bytes, vertex_data_offset + 24, 0.0f);
+    write_f32(bytes, vertex_data_offset + 28, 1.0f);
+    write_f32(bytes, vertex_data_offset + 32, 0.0f);
+    bytes[normal_info_offset] = std::byte{0};
+    write_f32(bytes, normal_data_offset, 0.0f);
+    write_f32(bytes, normal_data_offset + 4, 0.0f);
+    write_f32(bytes, normal_data_offset + 8, 1.0f);
+
+    write_i16(bytes, command_offset, 3);
+    for (std::int16_t i = 0; i < 3; ++i) {
+        const auto at = command_offset + 2 + static_cast<std::size_t>(i) * 8;
+        write_i16(bytes, at, i);
+        write_i16(bytes, at + 2, 0);
+        write_i16(bytes, at + 4, static_cast<std::int16_t>(i * 10));
+        write_i16(bytes, at + 6, static_cast<std::int16_t>(i * 20));
+    }
+    write_i16(bytes, command_offset + 26, 0);
     return bytes;
 }
 
@@ -143,6 +184,11 @@ int main()
         || document.sub_models() == nullptr || document.sub_models()->size() != 1
         || document.meshes() == nullptr || document.meshes()->size() != 1
         || document.meshes()->front().skin_reference != 0
+        || document.triangles() == nullptr || document.triangles()->size() != 1
+        || document.triangles()->front().mesh_index != 0
+        || document.triangles()->front().vertices[1].position.x != 1.0f
+        || document.triangles()->front().vertices[2].position.y != 1.0f
+        || document.triangles()->front().vertices[2].s != 20
         || document.texture_slot_for_mesh(0) != 0
         || document.texture_slot_for_mesh(1).has_value()
         || !document.select_skin_family(0)
@@ -150,7 +196,8 @@ int main()
         return fail(4);
 
     if (document.load(mdl) != E::None || document.meshes() == nullptr
-        || !document.meshes()->empty() || document.palette_session() == nullptr)
+        || !document.meshes()->empty() || document.triangles() == nullptr
+        || !document.triangles()->empty() || document.palette_session() == nullptr)
         return fail(4);
 
     if (!document.palette_session()->set_color(
