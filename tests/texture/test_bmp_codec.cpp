@@ -26,12 +26,56 @@ bool bmp_round_trip_24_and_32_bit() {
     return decoded32 && decoded32.image.pixels == source.pixels;
 }
 
-bool rejects_invalid_header() {
+bool handles_row_padding_and_top_down_images() {
+    ImageData source{};
+    source.width = 1;
+    source.height = 2;
+    source.pixels = {{10, 20, 30, 255}, {40, 50, 60, 255}};
+
+    const auto encoded = encode_bmp(source, 24);
+    if (!encoded || encoded.bytes.size() != 62U) return false;
+
+    // A positive BMP height stores the bottom row first. Convert this test
+    // fixture to top-down storage by negating the height and swapping rows.
+    auto top_down = encoded.bytes;
+    top_down[22] = 0xfeU;
+    top_down[23] = 0xffU;
+    top_down[24] = 0xffU;
+    top_down[25] = 0xffU;
+    for (std::size_t i = 0; i < 4U; ++i)
+        std::swap(top_down[54U + i], top_down[58U + i]);
+
+    const auto decoded = decode_bmp(top_down);
+    return decoded && decoded.image.width == 1 && decoded.image.height == 2
+        && decoded.image.pixels == source.pixels;
+}
+
+bool rejects_invalid_header_and_pixel_offset() {
     const std::uint8_t invalid[] = {0, 1, 2, 3};
-    return decode_bmp(invalid).error == ImageIoError::InvalidHeader;
+    if (decode_bmp(invalid).error != ImageIoError::InvalidHeader) return false;
+
+    ImageData source{};
+    source.width = 1;
+    source.height = 1;
+    source.pixels = {{1, 2, 3, 255}};
+    auto encoded = encode_bmp(source, 24);
+    if (!encoded) return false;
+    encoded.bytes[10] = 1U; // Pixel data overlaps the DIB header.
+    return decode_bmp(encoded.bytes).error == ImageIoError::InvalidHeader;
+}
+
+bool dispatches_bmp_by_signature() {
+    ImageData source{};
+    source.width = 1;
+    source.height = 1;
+    source.pixels = {{7, 8, 9, 255}};
+    const auto encoded = encode_bmp(source, 24);
+    if (!encoded) return false;
+    const auto decoded = decode_image(encoded.bytes, ImageFormat::Auto);
+    return decoded && decoded.image.pixels == source.pixels;
 }
 }
 
 int main() {
-    return bmp_round_trip_24_and_32_bit() && rejects_invalid_header() ? 0 : 1;
+    return bmp_round_trip_24_and_32_bit()\n        && handles_row_padding_and_top_down_images()\n        && rejects_invalid_header_and_pixel_offset()\n        && dispatches_bmp_by_signature() ? 0 : 1;
 }
