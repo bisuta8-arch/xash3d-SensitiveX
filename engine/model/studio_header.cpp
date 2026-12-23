@@ -36,7 +36,7 @@ bool read_vec3(sx::foundation::ByteReader& reader, std::array<float, 3>& values)
 
 bool valid_count_offset(std::int32_t count, std::int32_t offset, std::int32_t file_length) noexcept
 {
-    if (count < 0)
+    if (count < 0 || offset < 0)
         return false;
 
     if (count == 0)
