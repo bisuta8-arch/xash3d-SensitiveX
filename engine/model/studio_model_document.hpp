@@ -20,6 +20,13 @@ namespace sx::palette { class StudioTexturePaletteSession; }
 
 namespace sx::model {
 
+struct StudioRenderBatchV10 {
+    std::size_t mesh_index{};
+    std::size_t first_triangle{};
+    std::size_t triangle_count{};
+    std::optional<std::uint16_t> texture_slot{};
+};
+
 enum class StudioModelDocumentError : std::uint8_t {
     None = 0,
     HeaderReadFailed,
