@@ -1,26 +1,57 @@
+diff --git a/ref/common/ref_common.h b/ref/common/ref_common.h
+--- a/ref/common/ref_common.h
++++ b/ref/common/ref_common.h
+@@ -90,7 +90,7 @@
+ colorVec R_LightVec( const vec3_t start, const vec3_t end, vec3_t lspot, vec3_t lvec );
+ colorVec R_LightPoint( const vec3_t p0 );
+-void R_EntityDynamicLight( cl_entity_t *ent, alight_t *plight, qboolean draw_world, double time, vec3_t lightspot, vec3_t lightvec );
++void R_EntityDynamicLight( cl_entity_t *ent, alight_t *plight, qboolean draw_world, double time, vec3_t lightspot, vec3_t lightvec, int max_light );
+ void R_GatherPlayerLight( cl_entity_t *view );
+ void R_UpdateSurfaceCachedLight( msurface_t *surf );
 diff --git a/ref/common/ref_light.c b/ref/common/ref_light.c
 --- a/ref/common/ref_light.c
 +++ b/ref/common/ref_light.c
-@@ -19,6 +19,7 @@
- 
- CVAR_DEFINE_AUTO( r_dlight_virtual_radius, "3", FCVAR_GLCONFIG, "increase dlight radius virtually by this amount" );
- CVAR_DEFINE_AUTO( r_lighting_extended, "1", FCVAR_GLCONFIG, "allow to get lighting from world and bmodels" );
-+CVAR_DEFINE_AUTO( gl_overbright_studio, "0", FCVAR_GLCONFIG, "use extended lighting limits for studio models" );
- 
- /*
- ==================
-@@ -679,8 +680,13 @@
- 	if( plight->ambientlight > 128 )
- 		plight->ambientlight = 128;
- 
+@@ -420,7 +420,7 @@
+-R_EntityDynamicLight( cl_entity_t *ent, alight_t *plight, qboolean draw_world, double time, vec3_t lightspot, vec3_t lightvec )
++R_EntityDynamicLight( cl_entity_t *ent, alight_t *plight, qboolean draw_world, double time, vec3_t lightspot, vec3_t lightvec, int max_light )
+@@ -682,8 +682,8 @@
 -	if( plight->ambientlight + plight->shadelight > 255 )
 -		plight->shadelight = 255 - plight->ambientlight;
-+	float maxLight = 255.0f;
-+	if( ent->model->type == mod_studio && !gl_overbright_studio.value )
-+		maxLight = 192.0f;
-+
-+	if( plight->ambientlight + plight->shadelight > maxLight )
-+		plight->shadelight = maxLight - plight->ambientlight;
++	if( plight->ambientlight + plight->shadelight > max_light )
++		plight->shadelight = max_light - plight->ambientlight;
+diff --git a/ref/gl/gl_studio.c b/ref/gl/gl_studio.c
+--- a/ref/gl/gl_studio.c
++++ b/ref/gl/gl_studio.c
+@@ -25,6 +25,7 @@
+ #include "pm_local.h"
  
- 	VectorNormalize2( lightDir, plight->plightvec );
- }
++CVAR_DEFINE_AUTO( gl_overbright_studio, "0", FCVAR_GLCONFIG, "use extended lighting limits for studio models" );
++
+ #define EVENT_CLIENT	5000	// less than this value it's a server-side studio events
+@@ -3080,7 +3081,7 @@
+-		R_EntityDynamicLight( RI.currententity, &lighting, FBitSet( RI.rvp.flags, RF_DRAW_WORLD ), g_studio.time, g_studio.lightspot, g_studio.lightvec );
++		R_EntityDynamicLight( RI.currententity, &lighting, FBitSet( RI.rvp.flags, RF_DRAW_WORLD ), g_studio.time, g_studio.lightspot, g_studio.lightvec, gl_overbright_studio.value ? 255 : 192 );
+@@ -3197,7 +3198,7 @@
+-		R_EntityDynamicLight( RI.currententity, &lighting, FBitSet( RI.rvp.flags, RF_DRAW_WORLD ), g_studio.time, g_studio.lightspot, g_studio.lightvec );
++		R_EntityDynamicLight( RI.currententity, &lighting, FBitSet( RI.rvp.flags, RF_DRAW_WORLD ), g_studio.time, g_studio.lightspot, g_studio.lightvec, gl_overbright_studio.value ? 255 : 192 );
+@@ -3532,7 +3533,7 @@
+-	R_EntityDynamicLight( ent, plight, FBitSet( RI.rvp.flags, RF_DRAW_WORLD ), g_studio.time, g_studio.lightspot, g_studio.lightvec );
++	R_EntityDynamicLight( ent, plight, FBitSet( RI.rvp.flags, RF_DRAW_WORLD ), g_studio.time, g_studio.lightspot, g_studio.lightvec, gl_overbright_studio.value ? 255 : 192 );
+diff --git a/ref/gl/gl_alias.c b/ref/gl/gl_alias.c
+--- a/ref/gl/gl_alias.c
++++ b/ref/gl/gl_alias.c
+@@ -973,7 +973,7 @@
+-	R_EntityDynamicLight( e, &lighting, FBitSet( RI.rvp.flags, RF_DRAW_WORLD ), g_alias.time, g_alias.lightspot, g_alias.lightvec );
++	R_EntityDynamicLight( e, &lighting, FBitSet( RI.rvp.flags, RF_DRAW_WORLD ), g_alias.time, g_alias.lightspot, g_alias.lightvec, 255 );
+diff --git a/ref/soft/r_studio.c b/ref/soft/r_studio.c
+--- a/ref/soft/r_studio.c
++++ b/ref/soft/r_studio.c
+@@ -2682,7 +2682,7 @@
+-		R_EntityDynamicLight( RI.currententity, &lighting, FBitSet( RI.rvp.flags, RF_DRAW_WORLD ), g_studio.time, g_studio.lightspot, g_studio.lightvec );
++		R_EntityDynamicLight( RI.currententity, &lighting, FBitSet( RI.rvp.flags, RF_DRAW_WORLD ), g_studio.time, g_studio.lightspot, g_studio.lightvec, 255 );
+@@ -2807,7 +2807,7 @@
+-		R_EntityDynamicLight( RI.currententity, &lighting, FBitSet( RI.rvp.flags, RF_DRAW_WORLD ), g_studio.time, g_studio.lightspot, g_studio.lightvec );
++		R_EntityDynamicLight( RI.currententity, &lighting, FBitSet( RI.rvp.flags, RF_DRAW_WORLD ), g_studio.time, g_studio.lightspot, g_studio.lightvec, 255 );
+@@ -3151,7 +3151,7 @@
+-	R_EntityDynamicLight( ent, plight, FBitSet( RI.rvp.flags, RF_DRAW_WORLD ), g_studio.time, g_studio.lightspot, g_studio.lightvec );
++	R_EntityDynamicLight( ent, plight, FBitSet( RI.rvp.flags, RF_DRAW_WORLD ), g_studio.time, g_studio.lightspot, g_studio.lightvec, 255 );
