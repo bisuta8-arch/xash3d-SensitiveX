@@ -15,7 +15,6 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(sx_foundation STATIC
     engine/foundation/foundation.cpp
     engine/foundation/byte_reader.cpp
-    engine/model/studio_header.cpp
 )
 
 target_include_directories(sx_foundation
@@ -41,13 +40,27 @@ target_link_libraries(test_byte_reader
         sx_foundation
 )
 
+add_library(sx_model STATIC
+    engine/model/studio_header.cpp
+)
+
+target_include_directories(sx_model
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine
+)
+
+target_link_libraries(sx_model
+    PUBLIC
+        sx_foundation
+)
+
 add_executable(test_studio_header
     tests/model/test_studio_header.cpp
 )
 
 target_link_libraries(test_studio_header
     PRIVATE
-        sx_foundation
+        sx_model
 )
 
 if(BUILD_TESTING)
