@@ -24,12 +24,13 @@ A document is valid only when width and height are positive and the pixel count 
 
 ## Current limitations
 
-This is a CPU-side editing foundation, not yet a graphical editor. There is no selection system, layers, zoom/pan, file import/export, or MDL write-back. Undo/redo currently stores full image snapshots and will later need memory limits or command/delta-based history for large images.
+This is a CPU-side editing foundation, not yet a graphical editor. There are no layers, zoom/pan, or MDL write-back. PNG and TGA codecs are not implemented yet. Undo/redo currently stores full image snapshots and will later need memory limits or command/delta-based history for large images.
 
 ## Next steps
 
 1. Add a bounded history memory policy.
 2. Add rectangle selection and selection-aware editing.
-3. Add PNG/TGA import and export through a separate image I/O layer.
-4. Connect decoded GoldSrc textures to TextureDocument.
-5. Build the desktop and Android editor UI.
+1. Add PNG and TGA codecs behind the shared Image I/O API.
+2. Add broader malformed-file and compatibility tests for BMP.
+3. Connect decoded GoldSrc textures to TextureDocument.
+4. Build the desktop and Android editor UI.
