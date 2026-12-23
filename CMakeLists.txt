@@ -35,6 +35,7 @@ add_library(sx_model STATIC
     engine/model/bone_hierarchy_validator.cpp
     engine/model/body_part_reader.cpp
     engine/model/sub_model_reader.cpp
+    engine/model/mesh_reader.cpp
 )
 
 target_include_directories(sx_model
@@ -62,6 +63,9 @@ target_link_libraries(test_body_part_reader PRIVATE sx_model)
 add_executable(test_sub_model_reader tests/model/test_sub_model_reader.cpp)
 target_link_libraries(test_sub_model_reader PRIVATE sx_model)
 
+add_executable(test_mesh_reader tests/model/test_mesh_reader.cpp)
+target_link_libraries(test_mesh_reader PRIVATE sx_model)
+
 if(BUILD_TESTING)
     add_test(NAME foundation.basic COMMAND test_foundation)
     add_test(NAME foundation.byte_reader COMMAND test_byte_reader)
@@ -71,4 +75,5 @@ if(BUILD_TESTING)
     add_test(NAME model.bone_hierarchy_validator COMMAND test_bone_hierarchy_validator)
     add_test(NAME model.body_part_reader COMMAND test_body_part_reader)
     add_test(NAME model.sub_model_reader COMMAND test_sub_model_reader)
+    add_test(NAME model.mesh_reader COMMAND test_mesh_reader)
 endif()
