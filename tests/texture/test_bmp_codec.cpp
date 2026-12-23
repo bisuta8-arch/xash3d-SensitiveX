@@ -1,5 +1,6 @@
 #include "texture/bmp_codec.hpp"
 
+#include <algorithm>
 #include <iostream>
 #include <utility>
 
