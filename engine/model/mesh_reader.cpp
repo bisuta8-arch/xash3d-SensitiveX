@@ -68,7 +68,9 @@ MeshReadResult read_studio_meshes_v10(std::span<const std::byte> file_data,
                 result.error = MeshReadError::InvalidRecord; result.meshes.clear(); return result;
             }
             if (mesh.num_triangles < 0 || mesh.num_normals < 0
-                || mesh.num_normals > model.num_normals) {
+                || mesh.num_normals > model.num_normals || mesh.normal_index < 0
+                || mesh.normal_index > model.num_normals
+                || mesh.num_normals > model.num_normals - mesh.normal_index) {
                 result.error = MeshReadError::InvalidCount; result.meshes.clear(); return result;
             }
             if (mesh.skin_reference < 0 || mesh.skin_reference >= num_skin_references) {
