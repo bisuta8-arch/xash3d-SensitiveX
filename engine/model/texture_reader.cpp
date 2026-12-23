@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <limits>
 #include <new>
+#include <utility>
 namespace sx::model {
 namespace {
 const SectionRange* find_texture_range(const SectionDirectory& directory) noexcept {
