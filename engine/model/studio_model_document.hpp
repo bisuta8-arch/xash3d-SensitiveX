@@ -60,6 +60,7 @@ public:
     [[nodiscard]] const std::vector<StudioMeshV10>* meshes() const noexcept;
     [[nodiscard]] const std::vector<StudioTriangleV10>* triangles() const noexcept;
     [[nodiscard]] const std::vector<std::optional<std::uint16_t>>* mesh_texture_slots() const noexcept;
+    [[nodiscard]] const std::vector<StudioRenderBatchV10>* render_batches() const noexcept;
     [[nodiscard]] bool select_skin_family(std::size_t family_index) noexcept;
     [[nodiscard]] std::size_t selected_skin_family() const noexcept;
     [[nodiscard]] std::optional<std::uint16_t> texture_slot_for_skin_reference(
