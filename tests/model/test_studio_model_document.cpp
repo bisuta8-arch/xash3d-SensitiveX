@@ -55,6 +55,34 @@ std::vector<std::byte> make_one_texture_mdl()
     return bytes;
 }
 
+std::vector<std::byte> make_one_mesh_mdl()
+{
+    constexpr std::size_t body_part_offset = 1097;
+    constexpr std::size_t sub_model_offset = body_part_offset + 76;
+    constexpr std::size_t mesh_offset = sub_model_offset + 112;
+    constexpr std::size_t file_size = mesh_offset + 20;
+
+    auto bytes = make_one_texture_mdl();
+    bytes.resize(file_size);
+    write_i32(bytes, 72, static_cast<std::int32_t>(file_size));
+    write_i32(bytes, 204, 1);
+    write_i32(bytes, 208, static_cast<std::int32_t>(body_part_offset));
+
+    write_i32(bytes, body_part_offset + 64, 1);
+    write_i32(bytes, body_part_offset + 68, 1);
+    write_i32(bytes, body_part_offset + 72, static_cast<std::int32_t>(sub_model_offset));
+
+    write_i32(bytes, sub_model_offset + 72, 1);
+    write_i32(bytes, sub_model_offset + 76, static_cast<std::int32_t>(mesh_offset));
+
+    write_i32(bytes, mesh_offset, 0);
+    write_i32(bytes, mesh_offset + 4, 0);
+    write_i32(bytes, mesh_offset + 8, 0);
+    write_i32(bytes, mesh_offset + 12, 0);
+    write_i32(bytes, mesh_offset + 16, 0);
+    return bytes;
+}
+
 std::vector<std::byte> make_zero_texture_mdl()
 {
     constexpr std::size_t file_size = 244;
@@ -108,6 +136,22 @@ int main()
         || document.select_skin_family(1)
         || document.is_dirty())
         return fail(3);
+
+    const auto mesh_mdl = make_one_mesh_mdl();
+    if (document.load(mesh_mdl) != E::None
+        || document.body_parts() == nullptr || document.body_parts()->size() != 1
+        || document.sub_models() == nullptr || document.sub_models()->size() != 1
+        || document.meshes() == nullptr || document.meshes()->size() != 1
+        || document.meshes()->front().skin_reference != 0
+        || document.texture_slot_for_mesh(0) != 0
+        || document.texture_slot_for_mesh(1).has_value()
+        || !document.select_skin_family(0)
+        || document.is_dirty())
+        return fail(4);
+
+    if (document.load(mdl) != E::None || document.meshes() == nullptr
+        || !document.meshes()->empty() || document.palette_session() == nullptr)
+        return fail(4);
 
     if (!document.palette_session()->set_color(
             0, 5, sx::palette::PaletteColor{11, 22, 33}))
