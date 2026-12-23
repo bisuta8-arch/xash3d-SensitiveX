@@ -25,6 +25,7 @@ target_include_directories(sx_foundation
 add_library(sx_texture STATIC
     engine/texture/texture_document.cpp
     engine/texture/texture_edit_buffer.cpp
+    engine/texture/brush_engine.cpp
 )
 
 target_include_directories(sx_texture
@@ -34,6 +35,9 @@ target_include_directories(sx_texture
 
 add_executable(test_texture_edit_buffer tests/texture/test_texture_edit_buffer.cpp)
 target_link_libraries(test_texture_edit_buffer PRIVATE sx_texture)
+
+add_executable(test_brush_engine tests/texture/test_brush_engine.cpp)
+target_link_libraries(test_brush_engine PRIVATE sx_texture)
 
 add_executable(test_foundation tests/foundation/test_foundation.cpp)
 target_link_libraries(test_foundation PRIVATE sx_foundation)
@@ -105,6 +109,7 @@ target_link_libraries(test_texture_decoder PRIVATE sx_model)
 
 if(BUILD_TESTING)
     add_test(NAME texture.edit_buffer COMMAND test_texture_edit_buffer)
+    add_test(NAME texture.brush_engine COMMAND test_brush_engine)
     add_test(NAME foundation.basic COMMAND test_foundation)
     add_test(NAME foundation.byte_reader COMMAND test_byte_reader)
     add_test(NAME model.studio_header COMMAND test_studio_header)
