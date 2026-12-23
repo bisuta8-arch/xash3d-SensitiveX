@@ -81,6 +81,7 @@ add_library(sx_palette STATIC
     engine/palette/goldsrc_palette.cpp
     engine/palette/palette_manager.cpp
     engine/palette/studio_texture_palette_adapter.cpp
+    engine/palette/studio_texture_palette_session.cpp
 )
 
 target_include_directories(sx_palette
@@ -97,6 +98,11 @@ add_executable(test_studio_texture_palette_adapter
     tests/palette/test_studio_texture_palette_adapter.cpp
 )
 target_link_libraries(test_studio_texture_palette_adapter PRIVATE sx_palette)
+
+add_executable(test_studio_texture_palette_session
+    tests/palette/test_studio_texture_palette_session.cpp
+)
+target_link_libraries(test_studio_texture_palette_session PRIVATE sx_palette)
 
 add_executable(test_studio_header tests/model/test_studio_header.cpp)
 target_link_libraries(test_studio_header PRIVATE sx_model)
@@ -159,4 +165,5 @@ if(BUILD_TESTING)
     add_test(NAME model.texture_decoder COMMAND test_texture_decoder)
     add_test(NAME palette.manager COMMAND test_palette_manager)
     add_test(NAME palette.studio_texture_adapter COMMAND test_studio_texture_palette_adapter)
+    add_test(NAME palette.studio_texture_session COMMAND test_studio_texture_palette_session)
 endif()
