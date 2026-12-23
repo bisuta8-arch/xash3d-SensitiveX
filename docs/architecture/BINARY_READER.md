@@ -33,7 +33,7 @@ A future owning file/resource layer may load bytes from disk and then create a r
 
 ## 4. Conceptual Interface
 
-The following operations define the required behavior. Exact language syntax and public type names will be selected after the repository's implementation language and coding conventions are confirmed.
+The following operations define the required behavior. The implementation language is confirmed as C++20; exact public type names and signatures will be finalized against the repository's coding conventions before code is added.
 
 - Initialize a reader from a byte buffer and its size.
 - Query total size and current cursor position.
@@ -46,7 +46,15 @@ The following operations define the required behavior. Exact language syntax and
 
 All multi-byte numeric values in the initial MDL path are decoded as little-endian, independently of the host CPU's byte order.
 
-Floating-point decoding must preserve the bit pattern and must not use unsafe pointer casts or assume alignment. The implementation must verify the platform's supported floating-point representation or provide a clearly reported unsupported-platform error.
+C++20 implementation guidance:
+- Use `std::byte` for raw byte storage and `std::span<const std::byte>` for bounded, non-owning input views where suitable.
+- Use fixed-width integer types from `<cstdint>`.
+- Use `std::endian` from `<bit>` to describe host byte order, but keep decoding explicitly little-endian rather than relying on host layout.
+- Use `std::bit_cast` for bit-preserving conversion from a decoded 32-bit word to `float`; verify `sizeof(float) == 4` and `std::numeric_limits<float>::is_iec559` at compile time for the supported build.
+- Do not reinterpret unaligned input as pointers to integer or structure types.
+- Do not use C++23 `std::expected`; the initial error/result contract must remain compatible with the selected C++20 standard.
+
+Floating-point decoding must preserve the bit pattern and must not use unsafe pointer casts or assume alignment. If the required IEEE-754 binary32 representation is unavailable, report an explicit unsupported-platform/build error.
 
 ## 5. Bounds and Overflow Rules
 
@@ -116,8 +124,8 @@ Tests should include both valid fixtures and deliberately malformed byte buffers
 
 ## 10. Proposed Implementation Sequence
 
-1. Confirm the repository's implementation language and coding conventions.
-2. Define the public reader and error types in Foundation-compatible form.
+1. Confirm the repository's C++20 compiler configuration and coding conventions.
+2. Define the public reader and error types in Foundation-compatible C++20 form.
 3. Implement bounded byte access and cursor operations.
 4. Implement explicit little-endian integer decoding.
 5. Implement safe floating-point decoding.
@@ -132,4 +140,4 @@ The Binary Reader does not load files from disk, parse complete MDL structures, 
 
 This document specifies planned behavior only. No Binary Reader code is claimed to exist yet.
 
-Before implementation, inspect the current SensitiveX repository and confirm its language, build system, and Foundation conventions. Then define the smallest API consistent with the existing project rather than introducing a new dependency or an unnecessary abstraction.
+Before implementation, establish the minimal Waf build and test configuration, then define the smallest C++20 API consistent with Foundation. The repository currently contains planning documents and a patch, not an integrated Waf build or the Binary Reader implementation. Do not introduce a new dependency or an unnecessary abstraction.
