@@ -26,6 +26,8 @@ struct StudioModelDocument::State {
     std::vector<StudioSubModelV10> sub_models;
     std::vector<StudioMeshV10> meshes;
     std::vector<StudioTriangleV10> triangles;
+    std::vector<std::optional<std::uint16_t>> mesh_texture_slots;
+    std::vector<StudioRenderBatchV10> render_batches;
     SkinFamilySelection skin_family_selection;
     sx::palette::StudioTexturePaletteSession palette_session;
 };
@@ -127,6 +129,29 @@ StudioModelDocumentError StudioModelDocument::load(std::span<const std::byte> fi
                 : StudioModelDocumentError::SkinFamilyReadFailed;
         next->skin_families = std::move(skin_result);
 
+        next->mesh_texture_slots.reserve(next->meshes.size());
+        next->render_batches.reserve(next->meshes.size());
+        std::size_t triangle_cursor = 0;
+        for (std::size_t mesh_index = 0; mesh_index < next->meshes.size(); ++mesh_index) {
+            const auto slot = next->skin_family_selection.texture_slot(
+                next->skin_families,
+                static_cast<std::size_t>(next->meshes[mesh_index].skin_reference));
+            next->mesh_texture_slots.push_back(slot);
+
+            StudioRenderBatchV10 batch{};
+            batch.mesh_index = mesh_index;
+            batch.first_triangle = triangle_cursor;
+            batch.texture_slot = slot;
+            while (triangle_cursor < next->triangles.size()
+                && next->triangles[triangle_cursor].mesh_index == mesh_index) {
+                ++batch.triangle_count;
+                ++triangle_cursor;
+            }
+            next->render_batches.push_back(batch);
+        }
+        if (triangle_cursor != next->triangles.size())
+            return StudioModelDocumentError::GeometryAssemblyFailed;
+
         auto texture_result = read_studio_textures_v10(
             next->source_bytes, next->header.length, next->header, directory);
         if (!texture_result) return StudioModelDocumentError::TextureReadFailed;
@@ -174,9 +199,26 @@ const std::vector<StudioMeshV10>* StudioModelDocument::meshes() const noexcept {
 const std::vector<StudioTriangleV10>* StudioModelDocument::triangles() const noexcept {
     return state_ ? &state_->triangles : nullptr;
 }
+const std::vector<std::optional<std::uint16_t>>*
+StudioModelDocument::mesh_texture_slots() const noexcept {
+    return state_ ? &state_->mesh_texture_slots : nullptr;
+}
+const std::vector<StudioRenderBatchV10>*
+StudioModelDocument::render_batches() const noexcept {
+    return state_ ? &state_->render_batches : nullptr;
+}
 
 bool StudioModelDocument::select_skin_family(std::size_t family_index) noexcept {
-    return state_ && state_->skin_family_selection.select(state_->skin_families, family_index);
+    if (!state_ || !state_->skin_family_selection.select(state_->skin_families, family_index))
+        return false;
+    for (std::size_t i = 0; i < state_->meshes.size(); ++i) {
+        const auto slot = state_->skin_family_selection.texture_slot(
+            state_->skin_families,
+            static_cast<std::size_t>(state_->meshes[i].skin_reference));
+        state_->mesh_texture_slots[i] = slot;
+        state_->render_batches[i].texture_slot = slot;
+    }
+    return true;
 }
 std::size_t StudioModelDocument::selected_skin_family() const noexcept {
     return state_ ? state_->skin_family_selection.selected_family() : 0;
