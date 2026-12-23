@@ -194,6 +194,8 @@ int main()
         || document.triangles()->front().vertices[1].position.x != 1.0f
         || document.triangles()->front().vertices[2].position.y != 1.0f
         || document.triangles()->front().vertices[2].s != 20
+        || document.triangles()->front().vertices[2].u != 20.0f
+        || document.triangles()->front().vertices[2].v != 40.0f
         || document.mesh_texture_slots() == nullptr
         || document.mesh_texture_slots()->size() != 1
         || document.mesh_texture_slots()->front() != 0
