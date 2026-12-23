@@ -100,7 +100,13 @@ int main()
         || document.skin_families()->skin_reference_count != 1
         || document.skin_families()->family(0).size() != 1
         || document.skin_families()->family(0)[0] != 0
-        || document.palette_session() == nullptr)
+        || document.palette_session() == nullptr
+        || document.selected_skin_family() != 0
+        || document.texture_slot_for_skin_reference(0) != 0
+        || document.texture_slot_for_skin_reference(1).has_value()
+        || !document.select_skin_family(0)
+        || document.select_skin_family(1)
+        || document.is_dirty())
         return fail(3);
 
     if (!document.palette_session()->set_color(
