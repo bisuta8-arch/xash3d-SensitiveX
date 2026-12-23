@@ -37,6 +37,8 @@ add_library(sx_model STATIC
     engine/model/sub_model_reader.cpp
     engine/model/mesh_reader.cpp
     engine/model/triangle_command_reader.cpp
+    engine/model/vertex_reader.cpp
+    engine/model/normal_reader.cpp
 )
 
 target_include_directories(sx_model
@@ -70,6 +72,12 @@ target_link_libraries(test_mesh_reader PRIVATE sx_model)
 add_executable(test_triangle_command_reader tests/model/test_triangle_command_reader.cpp)
 target_link_libraries(test_triangle_command_reader PRIVATE sx_model)
 
+add_executable(test_vertex_reader tests/model/test_vertex_reader.cpp)
+target_link_libraries(test_vertex_reader PRIVATE sx_model)
+
+add_executable(test_normal_reader tests/model/test_normal_reader.cpp)
+target_link_libraries(test_normal_reader PRIVATE sx_model)
+
 if(BUILD_TESTING)
     add_test(NAME foundation.basic COMMAND test_foundation)
     add_test(NAME foundation.byte_reader COMMAND test_byte_reader)
@@ -81,4 +89,6 @@ if(BUILD_TESTING)
     add_test(NAME model.sub_model_reader COMMAND test_sub_model_reader)
     add_test(NAME model.mesh_reader COMMAND test_mesh_reader)
     add_test(NAME model.triangle_command_reader COMMAND test_triangle_command_reader)
+    add_test(NAME model.vertex_reader COMMAND test_vertex_reader)
+    add_test(NAME model.normal_reader COMMAND test_normal_reader)
 endif()
