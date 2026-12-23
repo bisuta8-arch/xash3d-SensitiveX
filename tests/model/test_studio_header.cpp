@@ -108,6 +108,24 @@ bool test_invalid_section_offset()
     return !result && result.error == HeaderReadError::InvalidSectionOffset;
 }
 
+bool test_negative_empty_section_offset()
+{
+    auto data = make_valid_header();
+    write_i32(data, 144, -1); // Even an empty section must not have a negative offset.
+    const auto result = read_studio_header_v10(data);
+
+    return !result && result.error == HeaderReadError::InvalidSectionOffset;
+}
+
+bool test_declared_length_exceeds_buffer()
+{
+    auto data = make_valid_header();
+    write_i32(data, 72, static_cast<std::int32_t>(kStudioHeaderV10Size + 1));
+    const auto result = read_studio_header_v10(data);
+
+    return !result && result.error == HeaderReadError::InvalidDeclaredLength;
+}
+
 } // namespace
 
 int main()
@@ -119,5 +137,7 @@ int main()
         && test_invalid_declared_length()
         && test_negative_count()
         && test_invalid_section_offset()
+        && test_negative_empty_section_offset()
+        && test_declared_length_exceeds_buffer()
         ? 0 : 1;
 }
