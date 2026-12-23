@@ -1,0 +1,60 @@
+#pragma once
+
+#include "model/studio_header.hpp"
+#include "model/studio_texture.hpp"
+
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <span>
+#include <vector>
+
+namespace sx::palette
+{
+class StudioTexturePaletteSession;
+}
+
+namespace sx::model
+{
+
+enum class StudioModelDocumentError : std::uint8_t
+{
+    None = 0,
+    HeaderReadFailed,
+    SectionDirectoryFailed,
+    TextureReadFailed,
+    AllocationFailure,
+    PaletteBindingFailed
+};
+
+// Owns the original MDL bytes and the currently decoded v10 header/textures.
+// Unknown MDL sections remain preserved in source_file_bytes() for a future writer.
+class StudioModelDocument
+{
+public:
+    StudioModelDocument();
+    ~StudioModelDocument();
+
+    StudioModelDocument(const StudioModelDocument&) = delete;
+    StudioModelDocument& operator=(const StudioModelDocument&) = delete;
+    StudioModelDocument(StudioModelDocument&&) = delete;
+    StudioModelDocument& operator=(StudioModelDocument&&) = delete;
+
+    // Loads transactionally: a failed load leaves the previous document intact.
+    [[nodiscard]] StudioModelDocumentError load(std::span<const std::byte> file_data);
+    void close() noexcept;
+
+    [[nodiscard]] bool is_loaded() const noexcept;
+    [[nodiscard]] bool is_dirty() const noexcept;
+
+    [[nodiscard]] const StudioHeaderV10* header() const noexcept;
+    [[nodiscard]] const std::vector<StudioTextureV10>* textures() const noexcept;
+    [[nodiscard]] std::span<const std::byte> source_file_bytes() const noexcept;
+    [[nodiscard]] sx::palette::StudioTexturePaletteSession* palette_session() noexcept;
+
+private:
+    struct State;
+    std::unique_ptr<State> state_;
+};
+
+} // namespace sx::model
