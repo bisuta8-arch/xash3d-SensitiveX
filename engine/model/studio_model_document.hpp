@@ -20,6 +20,11 @@ namespace sx::palette { class StudioTexturePaletteSession; }
 
 namespace sx::model {
 
+struct StudioModelBoundsV10 {
+    StudioVector3V10 minimum{};
+    StudioVector3V10 maximum{};
+};
+
 struct StudioRenderBatchV10 {
     std::size_t mesh_index{};
     std::size_t first_triangle{};
@@ -76,6 +81,7 @@ public:
     [[nodiscard]] const std::vector<StudioRenderBatchV10>* render_batches() const noexcept;
     [[nodiscard]] std::optional<StudioRenderBatchViewV10> render_batch_view(
         std::size_t batch_index) const noexcept;
+    [[nodiscard]] std::optional<StudioModelBoundsV10> bounds() const noexcept;
     [[nodiscard]] bool select_skin_family(std::size_t family_index) noexcept;
     [[nodiscard]] std::size_t selected_skin_family() const noexcept;
     [[nodiscard]] std::optional<std::uint16_t> texture_slot_for_skin_reference(
