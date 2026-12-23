@@ -1,7 +1,7 @@
 # GoldSrc Studio Model v10 — Binary Format Specification
 
 **Project:** SensitiveX  
-**Status:** Research specification — implementation not yet complete  
+**Status:** HeaderReader initial implementation added; build/test execution pending  
 **Initial target:** GoldSrc Studio Model, version 10  
 **Extension:** `.mdl`  
 **Primary identifier:** `IDST`  
@@ -316,8 +316,8 @@ Companion sequence-group support should follow the main header, geometry, and te
 Recommended independent implementation stages:
 
 1. **ByteReader** — bounded little-endian reads for fixed-width integers and floats. Initial C++20 implementation and tests have been added; local build/test execution remains pending.
-2. **HeaderReader** — decode the verified main header field-by-field. Do not implement until all field offsets and total size have been checked against primary references.
-3. **HeaderValidator** — validate identifier, version, declared length, counts, and top-level ranges.
+2. **HeaderReader** — initial field-by-field decoder for the 244-byte v10 main header is implemented in `engine/model/studio_header.cpp`; it checks `IDST`, version 10, declared length, non-negative counts, and basic top-level offsets.
+3. **HeaderValidator / SectionDirectory** — next implementation stage: validate complete count × record-size ranges with checked arithmetic and format-specific limits.
 4. **SectionReader** — decode each validated record family.
 5. **CrossReferenceValidator** — validate indices and relationships between sections.
 6. **ModelBuilder** — produce SensitiveX-owned internal data.
@@ -356,10 +356,11 @@ Every malformed fixture must fail safely and deterministically.
 ## 12. Implementation Milestones
 
 ### Milestone A — Header reader
-- Implement bounded little-endian primitive reads.
-- Decode the header field-by-field.
-- Validate identifier, version, declared length, and basic header invariants.
-- Add unit tests for valid and malformed headers.
+- [x] Implement bounded little-endian primitive reads.
+- [x] Decode the main header field-by-field.
+- [x] Validate identifier, version, declared length, non-negative counts, and basic section offsets.
+- [x] Add initial unit tests for valid and malformed headers.
+- [ ] Run the CMake build and CTest suite on a local supported toolchain.
 
 ### Milestone B — Section directory
 - Validate top-level count/offset pairs.
