@@ -3,7 +3,7 @@
 **Status:** Proposed architecture  
 **Scope:** GoldSrc Studio Model loading, inspection, and runtime representation  
 **Initial format target:** Half-Life GoldSrc Studio Model (.mdl), version 10 (`IDST`)  
-**Implementation status:** ByteReader, HeaderReader, SectionDirectory, bone SectionReader, BoneHierarchyValidator, BodyPartReader, SubModelReader, MeshReader, TriangleCommandReader, VertexReader, NormalReader, and GeometryAssembler source/tests added; full local CMake/CTest execution pending
+**Implementation status:** ByteReader, HeaderReader, SectionDirectory, bone SectionReader, BoneHierarchyValidator, BodyPartReader, SubModelReader, MeshReader, TriangleCommandReader, VertexReader, NormalReader, GeometryAssembler, and TextureReader source/tests added; full local CMake/CTest execution pending
 
 ## 1. Purpose
 
@@ -72,8 +72,9 @@ The current implementation is an incremental parser foundation, not a complete M
 9. **TriangleCommandReader** — decodes signed strip/fan groups, validates vertex/normal indices, requires the zero terminator, and checks the derived triangle count.
 10. **VertexReader / NormalReader** — decode per-SubModel bone indices and float32 position/direction vectors with range, bone-index, and finite-value validation.
 11. **GeometryAssembler** — joins parsed mesh command streams with decoded arrays and expands strips/fans into consistently wound CPU triangles.
+12. **TextureReader** — decodes texture descriptors, indexed pixel data, and 256-entry RGB palettes with bounded range validation.
 
-Texture, skin, and animation records remain future work.
+Skin-family and animation records remain future work.
 
 ## 7. Data Ownership and Lifetime
 
@@ -112,8 +113,9 @@ Use generated fixtures and legally obtained or user-provided model samples. Test
 9. [x] Decode triangle strip/fan command streams and validate their indices/counts.
 10. [x] Decode vertex and normal values with bone-index validation.
 11. [x] Assemble mesh commands and decoded arrays into CPU triangle geometry.
-12. Add texture, skin-family, and sequence metadata.
-13. Connect validated model data to a basic Model Viewer.
+12. [x] Decode embedded texture descriptors, indexed pixels, and RGB palettes.
+13. Add skin-family and sequence metadata.
+14. Connect validated model data to a basic Model Viewer.
 
 **Completion criterion:** SensitiveX safely loads its documented GoldSrc MDL scope, exposes stable model data to tools, and rejects malformed input without depending on a graphics context.
 
