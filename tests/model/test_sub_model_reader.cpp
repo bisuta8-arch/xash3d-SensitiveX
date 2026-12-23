@@ -1,6 +1,7 @@
 #include "model/sub_model_reader.hpp"
 
 #include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <span>
