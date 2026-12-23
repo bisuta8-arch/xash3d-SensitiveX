@@ -97,8 +97,13 @@ TextureEditError TextureSelection::move_contents(TextureEditBuffer& target,
         for (std::int32_t y = 0; y < height_; ++y) {
             for (std::int32_t x = 0; x < width_; ++x) {
                 const auto src = index(x, y);
+                if (mask_[src] != 0) next_pixels[src] = Rgba8{0, 0, 0, 0};
+            }
+        }
+        for (std::int32_t y = 0; y < height_; ++y) {
+            for (std::int32_t x = 0; x < width_; ++x) {
+                const auto src = index(x, y);
                 if (mask_[src] == 0) continue;
-                next_pixels[src] = Rgba8{0, 0, 0, 0};
                 const auto dx = static_cast<std::int64_t>(x) + offset_x;
                 const auto dy = static_cast<std::int64_t>(y) + offset_y;
                 if (dx < 0 || dy < 0 || dx >= width_ || dy >= height_) continue;
