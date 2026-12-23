@@ -43,6 +43,7 @@ target_link_libraries(test_byte_reader
 add_library(sx_model STATIC
     engine/model/studio_header.cpp
     engine/model/section_directory.cpp
+    engine/model/section_reader.cpp
 )
 
 target_include_directories(sx_model
@@ -73,9 +74,19 @@ target_link_libraries(test_section_directory
         sx_model
 )
 
+add_executable(test_section_reader
+    tests/model/test_section_reader.cpp
+)
+
+target_link_libraries(test_section_reader
+    PRIVATE
+        sx_model
+)
+
 if(BUILD_TESTING)
     add_test(NAME foundation.basic COMMAND test_foundation)
     add_test(NAME foundation.byte_reader COMMAND test_byte_reader)
     add_test(NAME model.studio_header COMMAND test_studio_header)
     add_test(NAME model.section_directory COMMAND test_section_directory)
+    add_test(NAME model.section_reader COMMAND test_section_reader)
 endif()
