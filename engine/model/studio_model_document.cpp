@@ -232,6 +232,23 @@ StudioModelDocument::render_batches() const noexcept {
     return state_ ? &state_->render_batches : nullptr;
 }
 
+std::optional<StudioRenderBatchViewV10>
+StudioModelDocument::render_batch_view(std::size_t batch_index) const noexcept {
+    if (!state_ || batch_index >= state_->render_batches.size()) return std::nullopt;
+    const auto& batch = state_->render_batches[batch_index];
+    if (batch.first_triangle > state_->triangles.size()
+        || batch.triangle_count > state_->triangles.size() - batch.first_triangle)
+        return std::nullopt;
+
+    StudioRenderBatchViewV10 view{};
+    view.mesh_index = batch.mesh_index;
+    view.triangles = std::span<const StudioTriangleV10>{state_->triangles}.subspan(
+        batch.first_triangle, batch.triangle_count);
+    if (batch.texture_slot && *batch.texture_slot < state_->textures.size())
+        view.texture = &state_->textures[*batch.texture_slot];
+    return view;
+}
+
 bool StudioModelDocument::select_skin_family(std::size_t family_index) noexcept {
     if (!state_ || !state_->skin_family_selection.select(state_->skin_families, family_index))
         return false;
