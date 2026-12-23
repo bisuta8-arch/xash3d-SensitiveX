@@ -18,6 +18,10 @@ A document is valid only when width and height are positive and the pixel count 
 
 `BrushEngine` applies one atomic stamp to a `TextureEditBuffer`. It supports circular and square footprints, configurable diameter (1–256 pixels), opacity, source-over RGBA painting, and erasing by reducing destination alpha. Each changed stamp creates one undo step; stamps clipped entirely outside the image are no-ops.
 
+## Selection System
+
+`TextureSelection` maintains a pixel mask independent of image pixels. It supports clipped rectangular selection, select-all, inversion, clearing, and moving selected contents. Moving creates one undo step in `TextureEditBuffer`, moves the selection mask with the pixels, clears source pixels to transparent, and clips destinations at texture edges. Brush stamps can optionally receive a selection and will paint only inside it.
+
 ## Current limitations
 
 This is a CPU-side editing foundation, not yet a graphical editor. There is no selection system, layers, zoom/pan, file import/export, or MDL write-back. Undo/redo currently stores full image snapshots and will later need memory limits or command/delta-based history for large images.
