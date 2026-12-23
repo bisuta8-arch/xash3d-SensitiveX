@@ -111,6 +111,17 @@ TextureEditError TextureEditBuffer::flip_horizontal() {
     }
 }
 
+TextureEditError TextureEditBuffer::replace_pixels(std::span<const Rgba8> replacement) {
+    if (!valid_) return TextureEditError::InvalidDocument;
+    if (replacement.size() != pixels_.size()) return TextureEditError::OutOfBounds;
+    try {
+        std::vector<Rgba8> next(replacement.begin(), replacement.end());
+        if (next == pixels_) return TextureEditError::None;
+        return commit(std::move(next));
+    } catch (const std::bad_alloc&) { return TextureEditError::AllocationFailure; }
+      catch (const std::length_error&) { return TextureEditError::AllocationFailure; }
+}
+
 TextureEditError TextureEditBuffer::undo() {
     if (!valid_) return TextureEditError::InvalidDocument;
     if (undo_stack_.empty()) return TextureEditError::InvalidHistoryState;
