@@ -1,5 +1,6 @@
 #pragma once
 #include "model/studio_texture.hpp"
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <span>
