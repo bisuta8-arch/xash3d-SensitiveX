@@ -3,6 +3,9 @@ package com.sensitivex.app;
 import android.app.Activity;
 import android.content.Intent;
 import android.database.Cursor;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
@@ -10,7 +13,9 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -23,6 +28,13 @@ public final class MainActivity extends Activity {
     private static final int REQUEST_OPEN_MODEL = 1001;
     private static final int MAX_MODEL_BYTES = 256 * 1024 * 1024;
 
+    private static final int BG = Color.rgb(12, 15, 22);
+    private static final int PANEL = Color.rgb(22, 27, 38);
+    private static final int PANEL_LIGHT = Color.rgb(29, 36, 49);
+    private static final int TEXT = Color.rgb(238, 242, 249);
+    private static final int MUTED = Color.rgb(145, 157, 177);
+    private static final int ACCENT = Color.rgb(89, 214, 184);
+
     static {
         System.loadLibrary("sensitivex_native");
     }
@@ -32,34 +44,185 @@ public final class MainActivity extends Activity {
 
     private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
     private TextView status;
+    private TextView fileName;
+    private TextView fileDetails;
+    private Button openButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(BG);
+        getWindow().getDecorView().setSystemUiVisibility(0);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(BG);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER);
-        root.setPadding(32, 32, 32, 32);
+        root.setPadding(dp(20), dp(18), dp(20), dp(24));
+        scroll.addView(root);
 
-        TextView title = new TextView(this);
-        title.setText("SensitiveX");
-        title.setTextSize(30);
-        title.setGravity(Gravity.CENTER);
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setOrientation(LinearLayout.HORIZONTAL);
 
-        status = new TextView(this);
-        status.setText(nativeGetVersion());
-        status.setTextSize(16);
-        status.setGravity(Gravity.CENTER);
+        LinearLayout brand = new LinearLayout(this);
+        brand.setOrientation(LinearLayout.VERTICAL);
+        TextView title = label("SensitiveX", 27, TEXT, true);
+        TextView subtitle = label("GOLDSRC MODEL STUDIO", 10, MUTED, true);
+        subtitle.setLetterSpacing(0.16f);
+        brand.addView(title);
+        brand.addView(subtitle);
+        header.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
 
-        Button openButton = new Button(this);
-        openButton.setText("Відкрити модель .mdl");
+        TextView version = label("BETA", 11, ACCENT, true);
+        version.setGravity(Gravity.CENTER);
+        version.setPadding(dp(12), dp(7), dp(12), dp(7));
+        version.setBackground(shape(PANEL_LIGHT, 18));
+        header.addView(version);
+        root.addView(header, margins(0, 0, 0, 22));
+
+        TextView section = label("РОБОЧИЙ ПРОСТІР", 11, MUTED, true);
+        section.setLetterSpacing(0.12f);
+        root.addView(section, margins(0, 0, 0, 10));
+
+        LinearLayout viewer = new LinearLayout(this);
+        viewer.setOrientation(LinearLayout.VERTICAL);
+        viewer.setGravity(Gravity.CENTER);
+        viewer.setPadding(dp(18), dp(26), dp(18), dp(26));
+        viewer.setBackground(shape(PANEL, 22));
+
+        TextView viewportIcon = label("◇", 58, ACCENT, false);
+        viewportIcon.setGravity(Gravity.CENTER);
+        viewer.addView(viewportIcon);
+
+        TextView viewportTitle = label("Перегляд моделі", 18, TEXT, true);
+        viewportTitle.setGravity(Gravity.CENTER);
+        viewer.addView(viewportTitle, margins(0, 6, 0, 5));
+
+        TextView viewportHint = label("Відкрийте GoldSrc .MDL, щоб почати роботу", 12, MUTED, false);
+        viewportHint.setGravity(Gravity.CENTER);
+        viewer.addView(viewportHint);
+
+        TextView viewportTag = label("3D VIEWPORT", 10, ACCENT, true);
+        viewportTag.setLetterSpacing(0.14f);
+        viewportTag.setGravity(Gravity.CENTER);
+        viewportTag.setPadding(dp(12), dp(7), dp(12), dp(7));
+        viewportTag.setBackground(shape(BG, 14));
+        viewer.addView(viewportTag, margins(0, 22, 0, 0));
+        root.addView(viewer, margins(0, 0, 0, 18));
+
+        LinearLayout fileCard = card();
+        TextView fileHeading = label("ПОТОЧНИЙ ФАЙЛ", 10, MUTED, true);
+        fileHeading.setLetterSpacing(0.12f);
+        fileCard.addView(fileHeading);
+        fileName = label("Модель не вибрана", 15, TEXT, true);
+        fileName.setMaxLines(2);
+        fileCard.addView(fileName, margins(0, 9, 0, 3));
+        fileDetails = label("Формат підтримки: GoldSrc MDL v10", 12, MUTED, false);
+        fileCard.addView(fileDetails);
+        root.addView(fileCard, margins(0, 0, 0, 14));
+
+        LinearLayout statusCard = card();
+        LinearLayout statusHeader = new LinearLayout(this);
+        statusHeader.setGravity(Gravity.CENTER_VERTICAL);
+        TextView statusTitle = label("СТАН СИСТЕМИ", 10, MUTED, true);
+        statusTitle.setLetterSpacing(0.12f);
+        statusHeader.addView(statusTitle, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView ready = label("● READY", 10, ACCENT, true);
+        statusHeader.addView(ready);
+        statusCard.addView(statusHeader);
+        status = label(nativeGetVersion(), 12, TEXT, false);
+        status.setTextIsSelectable(true);
+        statusCard.addView(status, margins(0, 10, 0, 0));
+        root.addView(statusCard, margins(0, 0, 0, 18));
+
+        TextView toolsHeading = label("ІНСТРУМЕНТИ", 10, MUTED, true);
+        toolsHeading.setLetterSpacing(0.12f);
+        root.addView(toolsHeading, margins(0, 0, 0, 10));
+
+        LinearLayout tools = new LinearLayout(this);
+        tools.setOrientation(LinearLayout.HORIZONTAL);
+        tools.addView(toolTile("↻", "Обертання"), new LinearLayout.LayoutParams(0, dp(76), 1));
+        tools.addView(toolTile("＋", "Масштаб"), spacedWeight());
+        tools.addView(toolTile("▦", "Текстури"), spacedWeight());
+        root.addView(tools, margins(0, 0, 0, 20));
+
+        openButton = new Button(this);
+        openButton.setAllCaps(false);
+        openButton.setText("＋   Відкрити MDL-файл");
+        openButton.setTextSize(15);
+        openButton.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        openButton.setTextColor(BG);
+        openButton.setBackground(shape(ACCENT, 16));
+        openButton.setMinHeight(dp(54));
         openButton.setOnClickListener(view -> openModelPicker());
+        root.addView(openButton, new LinearLayout.LayoutParams(-1, dp(56)));
 
-        root.addView(title);
-        root.addView(status);
-        root.addView(openButton);
-        setContentView(root);
+        TextView footer = label("SensitiveX  •  Android  •  GoldSrc", 10, MUTED, false);
+        footer.setGravity(Gravity.CENTER);
+        root.addView(footer, margins(0, 18, 0, 0));
+
+        setContentView(scroll);
+    }
+
+    private LinearLayout card() {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(dp(16), dp(15), dp(16), dp(15));
+        layout.setBackground(shape(PANEL, 18));
+        return layout;
+    }
+
+    private View toolTile(String icon, String caption) {
+        LinearLayout tile = new LinearLayout(this);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.CENTER);
+        tile.setBackground(shape(PANEL_LIGHT, 16));
+        TextView symbol = label(icon, 22, ACCENT, false);
+        symbol.setGravity(Gravity.CENTER);
+        TextView text = label(caption, 11, TEXT, true);
+        text.setGravity(Gravity.CENTER);
+        tile.addView(symbol);
+        tile.addView(text, margins(0, 4, 0, 0));
+        tile.setOnClickListener(v -> Toast.makeText(this,
+                "Інструмент стане доступним після підключення 3D-керування",
+                Toast.LENGTH_SHORT).show());
+        return tile;
+    }
+
+    private LinearLayout.LayoutParams spacedWeight() {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(76), 1);
+        params.leftMargin = dp(9);
+        return params;
+    }
+
+    private TextView label(String value, int size, int color, boolean bold) {
+        TextView text = new TextView(this);
+        text.setText(value);
+        text.setTextSize(size);
+        text.setTextColor(color);
+        if (bold) text.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return text;
+    }
+
+    private GradientDrawable shape(int color, int radius) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(color);
+        drawable.setCornerRadius(dp(radius));
+        return drawable;
+    }
+
+    private LinearLayout.LayoutParams margins(int left, int top, int right, int bottom) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(dp(left), dp(top), dp(right), dp(bottom));
+        return params;
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
     }
 
     private void openModelPicker() {
@@ -74,9 +237,7 @@ public final class MainActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode != REQUEST_OPEN_MODEL || resultCode != RESULT_OK
-                || data == null || data.getData() == null) {
-            return;
-        }
+                || data == null || data.getData() == null) return;
 
         Uri uri = data.getData();
         String displayName = queryDisplayName(uri);
@@ -85,15 +246,29 @@ public final class MainActivity extends Activity {
             return;
         }
 
+        openButton.setEnabled(false);
+        openButton.setText("Читаю модель…");
         status.setText("Читаю " + displayName + "…");
+        fileName.setText(displayName);
+        fileDetails.setText("Формат: GoldSrc MDL • Перевірка файлу…");
+
         ioExecutor.execute(() -> {
             try {
                 byte[] bytes = readModel(uri);
                 String result = nativeLoadModel(bytes);
-                runOnUiThread(() -> status.setText(displayName + "\n" + result));
+                runOnUiThread(() -> {
+                    status.setText(result);
+                    fileDetails.setText("GoldSrc MDL • " + (bytes.length / 1024) + " КБ");
+                    openButton.setEnabled(true);
+                    openButton.setText("＋   Відкрити інший MDL-файл");
+                });
             } catch (IOException | SecurityException exception) {
-                runOnUiThread(() -> status.setText(
-                        "Не вдалося відкрити файл: " + exception.getMessage()));
+                runOnUiThread(() -> {
+                    status.setText("Не вдалося відкрити файл: " + exception.getMessage());
+                    fileDetails.setText("Перевірте доступ до файлу та спробуйте ще раз.");
+                    openButton.setEnabled(true);
+                    openButton.setText("＋   Спробувати ще раз");
+                });
             }
         });
     }
