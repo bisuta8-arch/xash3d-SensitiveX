@@ -59,7 +59,8 @@ ImageIoResult decode_bmp(std::span<const std::uint8_t> bytes) {
 
     const auto pixel_offset = static_cast<std::size_t>(read_u32(bytes, 10U));
     const auto dib_size = read_u32(bytes, 14U);
-    if (dib_size < 40U || static_cast<std::uint64_t>(14U) + dib_size > bytes.size()) {
+    if (dib_size < 40U || static_cast<std::uint64_t>(14U) + dib_size > bytes.size()
+        || pixel_offset < static_cast<std::size_t>(14U + dib_size)) {
         result.error = ImageIoError::InvalidHeader;
         return result;
     }
@@ -94,8 +95,12 @@ ImageIoResult decode_bmp(std::span<const std::uint8_t> bytes) {
         result.error = ImageIoError::SizeOverflow;
         return result;
     }
+    if (row_stride64 > std::numeric_limits<std::uint64_t>::max() / height) {
+        result.error = ImageIoError::SizeOverflow;
+        return result;
+    }
     const auto row_stride = static_cast<std::size_t>(row_stride64);
-    const auto source_bytes = static_cast<std::uint64_t>(row_stride) * height;
+    const auto source_bytes = row_stride64 * height;
     if (source_bytes > bytes.size() || pixel_offset > bytes.size()
         || source_bytes > bytes.size() - pixel_offset) {
         result.error = ImageIoError::InvalidPixelData;
@@ -145,7 +150,15 @@ ImageWriteResult encode_bmp(const ImageData& image, std::uint16_t bits_per_pixel
     const auto height = static_cast<std::uint32_t>(image.height);
     const std::uint64_t row_bits = static_cast<std::uint64_t>(width) * bits_per_pixel;
     const std::uint64_t row_stride = ((row_bits + 31U) / 32U) * 4U;
+    if (row_stride > std::numeric_limits<std::uint64_t>::max() / height) {
+        result.error = ImageIoError::SizeOverflow;
+        return result;
+    }
     const std::uint64_t pixel_bytes = row_stride * height;
+    if (pixel_bytes > std::numeric_limits<std::uint64_t>::max() - 54U) {
+        result.error = ImageIoError::SizeOverflow;
+        return result;
+    }
     const std::uint64_t file_size = 54U + pixel_bytes;
     if (file_size > std::numeric_limits<std::uint32_t>::max()
         || file_size > std::numeric_limits<std::size_t>::max()) {
