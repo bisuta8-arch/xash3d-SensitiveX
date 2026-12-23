@@ -45,6 +45,7 @@ CMake is the single approved build system for new SensitiveX modules. Waf is not
 | TriangleCommandReader | Variable-length triangle strip/fan command decoding and index validation | Source and tests added |
 | VertexReader | Vertex bone indices and position vectors | Source and tests added |
 | NormalReader | Normal bone indices and direction vectors | Source and tests added |
+| GeometryAssembler | Expands strip/fan commands into render-ready CPU triangles | Source and tests added |
 | Texture reader | Texture descriptors and pixel/palette data | Planned |
 | Sequence reader | Sequence and animation data | Planned |
 
@@ -57,8 +58,8 @@ SensitiveX follows an independent architecture with selective Xash3D FWGS integr
 ## Development Priorities
 
 1. Build the current CMake project and run all registered tests.
-2. Decode triangle command streams and validate their topology.
-3. Decode vertex and normal data and validate their references.
+2. Assemble decoded vertices, normals, and triangle commands into CPU geometry.
+3. Build the current model parser and run all registered tests.
 4. Continue with texture, skin, and animation data.
 5. Connect validated model data to the Model Viewer.
 
