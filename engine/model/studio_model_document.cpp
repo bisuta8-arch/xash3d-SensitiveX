@@ -32,6 +32,29 @@ struct StudioModelDocument::State {
     sx::palette::StudioTexturePaletteSession palette_session;
 };
 
+namespace {
+template <typename StateT>
+void update_normalized_uvs(StateT& state) noexcept {
+    for (auto& triangle : state.triangles) {
+        if (triangle.mesh_index >= state.mesh_texture_slots.size()) continue;
+        const auto slot = state.mesh_texture_slots[triangle.mesh_index];
+        if (!slot || *slot >= state.textures.size()) {
+            for (auto& vertex : triangle.vertices) { vertex.u = 0.0f; vertex.v = 0.0f; }
+            continue;
+        }
+        const auto& texture = state.textures[*slot];
+        if (texture.width <= 0 || texture.height <= 0) {
+            for (auto& vertex : triangle.vertices) { vertex.u = 0.0f; vertex.v = 0.0f; }
+            continue;
+        }
+        for (auto& vertex : triangle.vertices) {
+            vertex.u = static_cast<float>(vertex.s) / static_cast<float>(texture.width);
+            vertex.v = static_cast<float>(vertex.t) / static_cast<float>(texture.height);
+        }
+    }
+}
+} // namespace
+
 StudioModelDocument::StudioModelDocument() = default;
 StudioModelDocument::~StudioModelDocument() = default;
 
@@ -156,6 +179,7 @@ StudioModelDocumentError StudioModelDocument::load(std::span<const std::byte> fi
             next->source_bytes, next->header.length, next->header, directory);
         if (!texture_result) return StudioModelDocumentError::TextureReadFailed;
         next->textures = std::move(texture_result.textures);
+        update_normalized_uvs(*next);
         if (!next->palette_session.bind(next->textures))
             return StudioModelDocumentError::PaletteBindingFailed;
 
@@ -218,6 +242,7 @@ bool StudioModelDocument::select_skin_family(std::size_t family_index) noexcept 
         state_->mesh_texture_slots[i] = slot;
         state_->render_batches[i].texture_slot = slot;
     }
+    update_normalized_uvs(*state_);
     return true;
 }
 std::size_t StudioModelDocument::selected_skin_family() const noexcept {
