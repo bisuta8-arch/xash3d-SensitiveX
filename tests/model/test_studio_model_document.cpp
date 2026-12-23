@@ -205,6 +205,13 @@ int main()
         || document.render_batches()->front().first_triangle != 0
         || document.render_batches()->front().triangle_count != 1
         || document.render_batches()->front().texture_slot != 0
+        || !document.render_batch_view(0).has_value()
+        || document.render_batch_view(0)->mesh_index != 0
+        || document.render_batch_view(0)->triangles.size() != 1
+        || document.render_batch_view(0)->texture == nullptr
+        || document.render_batch_view(0)->texture->width != 1
+        || document.render_batch_view(0)->texture->height != 1
+        || document.render_batch_view(1).has_value()
         || document.texture_slot_for_mesh(0) != 0
         || document.texture_slot_for_mesh(1).has_value()
         || !document.select_skin_family(0)
