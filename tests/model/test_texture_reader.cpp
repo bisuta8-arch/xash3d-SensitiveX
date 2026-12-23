@@ -21,7 +21,7 @@ bool reads_descriptor_pixels_palette(){const auto f=fixture();const auto r=read_
 bool rejects_zero_dimensions(){auto f=fixture();put_i32(f.bytes,descriptor+68,0);const auto r=read_studio_textures_v10(f.bytes,file_size,f.header,f.directory);return !r&&r.error==TextureReadError::InvalidDimensions;}
 bool rejects_invalid_data_offset(){auto f=fixture();put_i32(f.bytes,descriptor+76,100);const auto r=read_studio_textures_v10(f.bytes,file_size,f.header,f.directory);return !r&&r.error==TextureReadError::InvalidDataOffset;}
 bool rejects_truncated_pixels(){auto f=fixture();put_i32(f.bytes,descriptor+68,20);put_i32(f.bytes,descriptor+72,20);const auto r=read_studio_textures_v10(f.bytes,file_size,f.header,f.directory);return !r&&r.error==TextureReadError::InvalidPixelRange;}
-bool rejects_truncated_palette(){auto f=fixture();put_i32(f.bytes,descriptor+76,file_size-4);const auto r=read_studio_textures_v10(f.bytes,file_size,f.header,f.directory);return !r&&r.error==TextureReadError::InvalidPixelRange;}
+bool rejects_truncated_palette(){auto f=fixture();put_i32(f.bytes,descriptor+76,file_size-4);const auto r=read_studio_textures_v10(f.bytes,file_size,f.header,f.directory);return !r&&r.error==TextureReadError::InvalidPaletteRange;}
 bool accepts_no_textures(){std::array<std::byte,244>b{};StudioHeaderV10 h{};SectionDirectory d{};d.error=SectionDirectoryError::None;const auto r=read_studio_textures_v10(b,244,h,d);return r&&r.textures.empty();}
 }
 int main(){return reads_descriptor_pixels_palette()&&rejects_zero_dimensions()&&rejects_invalid_data_offset()&&rejects_truncated_pixels()&&rejects_truncated_palette()&&accepts_no_textures()?0:1;}
