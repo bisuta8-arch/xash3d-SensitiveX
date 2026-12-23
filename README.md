@@ -219,11 +219,11 @@ Upstream changes will not be merged automatically. SensitiveX-specific architect
 
 ## Current Priorities
 
-1. Build the CMake project and run the Foundation and ByteReader tests on supported desktop toolchains.
-2. Verify the GoldSrc MDL v10 header layout against the selected primary references and test fixtures.
-3. Implement the field-by-field MDL header reader and validator.
-4. Add checked range and count validation for top-level model sections.
-5. Expand model, texture, and animation parsing before starting the Model Viewer.
+1. Build the CMake project and run the Foundation, ByteReader, and HeaderReader tests on supported desktop toolchains.
+2. Add checked count × record-size range validation and explicit format limits for top-level model sections.
+3. Build the validated section directory.
+4. Decode the first static model records (bones, body parts, and submodels) with fixture-based tests.
+5. Expand geometry, texture, skin, and animation parsing before starting the Model Viewer.
 
 ## License
 
