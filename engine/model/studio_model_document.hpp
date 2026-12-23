@@ -1,5 +1,6 @@
 #pragma once
 
+#include "model/geometry_assembler.hpp"
 #include "model/skin_family_reader.hpp"
 #include "model/skin_family_selection.hpp"
 #include "model/studio_body_part.hpp"
@@ -15,16 +16,11 @@
 #include <span>
 #include <vector>
 
-namespace sx::palette
-{
-class StudioTexturePaletteSession;
-}
+namespace sx::palette { class StudioTexturePaletteSession; }
 
-namespace sx::model
-{
+namespace sx::model {
 
-enum class StudioModelDocumentError : std::uint8_t
-{
+enum class StudioModelDocumentError : std::uint8_t {
     None = 0,
     HeaderReadFailed,
     SectionDirectoryFailed,
@@ -33,36 +29,37 @@ enum class StudioModelDocumentError : std::uint8_t
     BodyPartReadFailed,
     SubModelReadFailed,
     MeshReadFailed,
+    VertexReadFailed,
+    NormalReadFailed,
+    TriangleCommandReadFailed,
+    GeometryAssemblyFailed,
     AllocationFailure,
     PaletteBindingFailed
 };
 
-// Owns the original MDL bytes and the currently decoded v10 header/textures.
-// Unknown MDL sections remain preserved in source_file_bytes() for a future writer.
-class StudioModelDocument
-{
+// Owns the original MDL bytes and decoded v10 data. Unknown sections remain
+// preserved in source_file_bytes() for a future writer.
+class StudioModelDocument {
 public:
     StudioModelDocument();
     ~StudioModelDocument();
-
     StudioModelDocument(const StudioModelDocument&) = delete;
     StudioModelDocument& operator=(const StudioModelDocument&) = delete;
     StudioModelDocument(StudioModelDocument&&) = delete;
     StudioModelDocument& operator=(StudioModelDocument&&) = delete;
 
-    // Loads transactionally: a failed load leaves the previous document intact.
     [[nodiscard]] StudioModelDocumentError load(std::span<const std::byte> file_data);
     void close() noexcept;
-
     [[nodiscard]] bool is_loaded() const noexcept;
     [[nodiscard]] bool is_dirty() const noexcept;
-
     [[nodiscard]] const StudioHeaderV10* header() const noexcept;
     [[nodiscard]] const std::vector<StudioTextureV10>* textures() const noexcept;
     [[nodiscard]] const SkinFamilyReadResult* skin_families() const noexcept;
     [[nodiscard]] const std::vector<StudioBodyPartV10>* body_parts() const noexcept;
     [[nodiscard]] const std::vector<StudioSubModelV10>* sub_models() const noexcept;
     [[nodiscard]] const std::vector<StudioMeshV10>* meshes() const noexcept;
+    [[nodiscard]] const std::vector<StudioTriangleV10>* triangles() const noexcept;
+    [[nodiscard]] const std::vector<std::optional<std::uint16_t>>* mesh_texture_slots() const noexcept;
     [[nodiscard]] bool select_skin_family(std::size_t family_index) noexcept;
     [[nodiscard]] std::size_t selected_skin_family() const noexcept;
     [[nodiscard]] std::optional<std::uint16_t> texture_slot_for_skin_reference(
