@@ -50,7 +50,7 @@ Java_com_sensitivex_app_MainActivity_nativeLoadModel(
 
         const auto* header = g_model.header();
         if (header == nullptr) return env->NewStringUTF("Помилка: заголовок моделі недоступний");
-        const auto frame = g_model.frame_parameters();
+        // Use a generous framing margin so tall player models remain fully visible.\n        const auto frame = g_model.frame_parameters(45.0f, 1.8f);
         if (!frame || !g_camera.frame(*frame))
             return env->NewStringUTF("Модель прочитана, але не вдалося налаштувати камеру");
 
