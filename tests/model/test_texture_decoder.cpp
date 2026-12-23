@@ -1,6 +1,7 @@
 #include "model/texture_decoder.hpp"
 #include <array>
 #include <cstdint>
+#include <cstdio>
 #include <limits>
 namespace {
 using namespace sx::model;
@@ -58,8 +59,18 @@ bool accepts_empty_input() {
 }
 }
 int main() {
-    return decodes_palette_to_rgba()&&masked_index_255_is_transparent()
-      &&unmasked_index_255_stays_opaque()&&rejects_pixel_count_mismatch()
-      &&rejects_invalid_dimensions()&&rejects_output_size_overflow()
-      &&accepts_empty_input()?0:1;
+    const std::array<std::pair<const char*,bool(*)()>,7> checks{{
+      {"palette_to_rgba",decodes_palette_to_rgba},
+      {"masked_index_255",masked_index_255_is_transparent},
+      {"unmasked_index_255",unmasked_index_255_stays_opaque},
+      {"pixel_count_mismatch",rejects_pixel_count_mismatch},
+      {"invalid_dimensions",rejects_invalid_dimensions},
+      {"output_size_overflow",rejects_output_size_overflow},
+      {"empty_input",accepts_empty_input}
+    }};
+    bool passed=true;
+    for (const auto& check:checks) {
+        if (!check.second()) { std::fprintf(stderr,"FAILED: %s\\n",check.first); passed=false; }
+    }
+    return passed?0:1;
 }
