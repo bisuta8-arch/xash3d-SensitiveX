@@ -4,7 +4,6 @@
 
 namespace sx::model {
 
-inline constexpr std::uint64_t kStudioSubModelV10Size = 112;
 inline constexpr std::uint64_t kStudioMeshV10Size = 20;
 inline constexpr std::uint64_t kStudioVector3V10Size = 12;
 inline constexpr std::uint64_t kStudioBoneInfoV10Size = 1;
