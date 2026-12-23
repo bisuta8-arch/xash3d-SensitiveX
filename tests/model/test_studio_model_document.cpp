@@ -185,6 +185,13 @@ int main()
         std::cerr << "mesh load error " << static_cast<int>(mesh_load_result) << '\n';
         return fail(40);
     }
+    const auto model_bounds = document.bounds();
+    if (!model_bounds || model_bounds->minimum.x != 0.0f
+        || model_bounds->minimum.y != 0.0f || model_bounds->minimum.z != 0.0f
+        || model_bounds->maximum.x != 1.0f || model_bounds->maximum.y != 1.0f
+        || model_bounds->maximum.z != 0.0f)
+        return fail(41);
+
     if (document.body_parts() == nullptr || document.body_parts()->size() != 1
         || document.sub_models() == nullptr || document.sub_models()->size() != 1
         || document.meshes() == nullptr || document.meshes()->size() != 1
@@ -263,7 +270,7 @@ int main()
         return fail(11);
     }
     if (!document.is_loaded() || document.is_dirty() || document.header()->num_textures != 0
-        || !document.textures()->empty() || document.skin_families() == nullptr
+        || !document.textures()->empty() || document.bounds().has_value() || document.skin_families() == nullptr
         || !document.skin_families()->texture_indices.empty()
         || document.source_file_bytes().size() != empty_mdl.size())
         return fail(11);
