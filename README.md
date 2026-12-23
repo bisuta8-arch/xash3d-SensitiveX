@@ -53,7 +53,7 @@ SensitiveX follows an **independent architecture with selective Xash3D FWGS inte
 
 ## Technology Baseline
 
-The approved implementation baseline for new SensitiveX modules is **C++20 with Waf**. This does not automatically change the language requirements of existing Xash3D FWGS source files. The repository is currently in the planning and architecture stage; the standalone Waf build skeleton and C++ implementation have not yet been added.
+The approved implementation baseline for new SensitiveX modules is **C++20 with CMake**. CMake is the single build system for Windows, Linux, and the planned Android toolchain integration. This does not automatically change the language requirements of existing Xash3D FWGS source files.
 
 ## Planned Architecture
 
@@ -219,7 +219,7 @@ Upstream changes will not be merged automatically. SensitiveX-specific architect
 
 ## Current Priorities
 
-1. Establish the minimal Waf build skeleton and verify C++20 compiler support.
+1. Maintain the CMake build configuration and verify C++20 compiler support on supported desktop toolchains.
 2. Implement and test the smallest required Foundation interfaces.
 3. Implement the Binary Reader and its malformed-input tests.
 4. Build the GoldSrc MDL v10 header parser and validator.
