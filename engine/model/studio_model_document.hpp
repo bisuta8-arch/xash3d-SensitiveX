@@ -1,5 +1,6 @@
 #pragma once
 
+#include "model/skin_family_reader.hpp"
 #include "model/studio_header.hpp"
 #include "model/studio_texture.hpp"
 
@@ -23,6 +24,7 @@ enum class StudioModelDocumentError : std::uint8_t
     HeaderReadFailed,
     SectionDirectoryFailed,
     TextureReadFailed,
+    SkinFamilyReadFailed,
     AllocationFailure,
     PaletteBindingFailed
 };
@@ -49,6 +51,7 @@ public:
 
     [[nodiscard]] const StudioHeaderV10* header() const noexcept;
     [[nodiscard]] const std::vector<StudioTextureV10>* textures() const noexcept;
+    [[nodiscard]] const SkinFamilyReadResult* skin_families() const noexcept;
     [[nodiscard]] std::span<const std::byte> source_file_bytes() const noexcept;
     [[nodiscard]] sx::palette::StudioTexturePaletteSession* palette_session() noexcept;
 
