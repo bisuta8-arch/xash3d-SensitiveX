@@ -14,6 +14,10 @@
 
 A document is valid only when width and height are positive and the pixel count equals width × height. Pixel coordinates are bounds-checked. Operations build a replacement buffer before committing, so a failed allocation does not partially modify the current image.
 
+## Brush Engine
+
+`BrushEngine` applies one atomic stamp to a `TextureEditBuffer`. It supports circular and square footprints, configurable diameter (1–256 pixels), opacity, source-over RGBA painting, and erasing by reducing destination alpha. Each changed stamp creates one undo step; stamps clipped entirely outside the image are no-ops.
+
 ## Current limitations
 
 This is a CPU-side editing foundation, not yet a graphical editor. There is no brush engine, selection system, layers, zoom/pan, file import/export, or MDL write-back. Undo/redo currently stores full image snapshots and will later need memory limits or command/delta-based history for large images.
