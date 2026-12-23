@@ -51,6 +51,10 @@ SensitiveX follows an **independent architecture with selective Xash3D FWGS inte
 - **Non-destructive workflow:** Original assets should be preserved; editing and export workflows should make it clear when source files are changed or new files are created.
 - **Incremental evolution:** Architecture and features will be introduced in small, verifiable stages.
 
+## Technology Baseline
+
+The approved implementation baseline for new SensitiveX modules is **C++20 with Waf**. This does not automatically change the language requirements of existing Xash3D FWGS source files. The repository is currently in the planning and architecture stage; the standalone Waf build skeleton and C++ implementation have not yet been added.
+
 ## Planned Architecture
 
 The following is a target structure. Directories and components will be added as implementation progresses.
@@ -215,11 +219,11 @@ Upstream changes will not be merged automatically. SensitiveX-specific architect
 
 ## Current Priorities
 
-1. Define SensitiveX as a GoldSrc Model Viewer and Texture Editor toolkit.
-2. Finalize the Foundation architecture in `docs/architecture/FOUNDATION.md`.
-3. Research and document the supported GoldSrc MDL format scope.
-4. Define the Model System and Texture System interfaces.
-5. Plan the first minimal Model Viewer milestone.
+1. Establish the minimal Waf build skeleton and verify C++20 compiler support.
+2. Implement and test the smallest required Foundation interfaces.
+3. Implement the Binary Reader and its malformed-input tests.
+4. Build the GoldSrc MDL v10 header parser and validator.
+5. Expand model, texture, and animation parsing before starting the Model Viewer.
 
 ## License
 
