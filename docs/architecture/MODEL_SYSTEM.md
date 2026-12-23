@@ -3,7 +3,7 @@
 **Status:** Proposed architecture  
 **Scope:** GoldSrc Studio Model loading, inspection, and runtime representation  
 **Initial format target:** Half-Life GoldSrc Studio Model (.mdl), version 10 (`IDST`)  
-**Implementation status:** ByteReader, HeaderReader, SectionDirectory, bone SectionReader, BoneHierarchyValidator, BodyPartReader, SubModelReader, MeshReader, TriangleCommandReader, VertexReader, NormalReader, GeometryAssembler, TextureReader, and TextureDecoder source/tests added; full local CMake/CTest execution pending
+**Implementation status:** ByteReader, HeaderReader, SectionDirectory, bone SectionReader, BoneHierarchyValidator, BodyPartReader, SubModelReader, MeshReader, TriangleCommandReader, VertexReader, NormalReader, GeometryAssembler, TextureReader, TextureDecoder, and initial Texture Editor Core source/tests added; full local CMake/CTest execution pending
 
 ## 1. Purpose
 
@@ -75,7 +75,7 @@ The current implementation is an incremental parser foundation, not a complete M
 12. **TextureReader** — decodes texture descriptors, indexed pixel data, and 256-entry RGB palettes with bounded range validation.
 13. **TextureDecoder** — converts indexed pixels and RGB palettes into RGBA8 CPU buffers, including masked palette-index transparency.
 
-Skin-family and animation records remain future work.
+The Texture Editor Core is a separate subsystem under `engine/texture`; it owns editable RGBA documents and working buffers, without coupling binary model parsing to UI.
 
 ## 7. Data Ownership and Lifetime
 
