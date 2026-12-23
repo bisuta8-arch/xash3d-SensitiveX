@@ -21,8 +21,11 @@ Rgba8 source_over(Rgba8 dst, Rgba8 src, std::uint8_t opacity) noexcept {
 }
 }
 TextureEditError BrushEngine::paint_stamp(TextureEditBuffer& target,
-    std::int32_t center_x, std::int32_t center_y, const BrushSettings& settings) {
+    std::int32_t center_x, std::int32_t center_y, const BrushSettings& settings,
+    const TextureSelection* selection) {
     if (!target.is_valid()) return TextureEditError::InvalidDocument;
+    if (selection && (!selection->is_valid() || selection->width() != target.width()
+        || selection->height() != target.height())) return TextureEditError::OutOfBounds;
     if (settings.diameter == 0 || settings.diameter > 256)
         return TextureEditError::OutOfBounds;
     if (settings.opacity == 0) return TextureEditError::None;
@@ -46,6 +49,8 @@ TextureEditError BrushEngine::paint_stamp(TextureEditBuffer& target,
                     const double dy = (static_cast<double>(by) + 0.5) - radius;
                     if (dx * dx + dy * dy > radius_sq) continue;
                 }
+                if (selection && selection->has_selection()
+                    && !selection->contains(static_cast<std::int32_t>(x), static_cast<std::int32_t>(y))) continue;
                 const auto index = static_cast<std::size_t>(y) *
                     static_cast<std::size_t>(target.width()) + static_cast<std::size_t>(x);
                 if (settings.eraser) {
