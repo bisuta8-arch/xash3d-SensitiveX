@@ -315,8 +315,8 @@ Companion sequence-group support should follow the main header, geometry, and te
 
 Recommended independent implementation stages:
 
-1. **ByteReader** — bounded little-endian reads for fixed-width integers and floats.
-2. **HeaderReader** — decode the 244-byte main header field-by-field.
+1. **ByteReader** — bounded little-endian reads for fixed-width integers and floats. Initial C++20 implementation and tests have been added; local build/test execution remains pending.
+2. **HeaderReader** — decode the verified main header field-by-field. Do not implement until all field offsets and total size have been checked against primary references.
 3. **HeaderValidator** — validate identifier, version, declared length, counts, and top-level ranges.
 4. **SectionReader** — decode each validated record family.
 5. **CrossReferenceValidator** — validate indices and relationships between sections.
