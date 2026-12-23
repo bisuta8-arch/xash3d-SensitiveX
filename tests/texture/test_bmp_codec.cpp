@@ -6,6 +6,25 @@
 using namespace sx::texture;
 
 namespace {
+void print_pixels(const char* label, const std::vector<Rgba8>& expected,
+    const std::vector<Rgba8>& actual) {
+    std::cerr << label << " expected=" << expected.size()
+              << " actual=" << actual.size() << '\n';
+    const auto count = std::min(expected.size(), actual.size());
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto& e = expected[i];
+        const auto& a = actual[i];
+        if (e != a) {
+            std::cerr << "pixel[" << i << "] expected=("
+                      << static_cast<int>(e.r) << ',' << static_cast<int>(e.g) << ','
+                      << static_cast<int>(e.b) << ',' << static_cast<int>(e.a)
+                      << ") actual=(" << static_cast<int>(a.r) << ','
+                      << static_cast<int>(a.g) << ',' << static_cast<int>(a.b)
+                      << ',' << static_cast<int>(a.a) << ")\n";
+        }
+    }
+}
+
 bool bmp_round_trip_24_and_32_bit() {
     ImageData source{};
     source.width = 2;
@@ -28,7 +47,10 @@ bool bmp_round_trip_24_and_32_bit() {
     if (!encoded32) { std::cerr << "32-bit encode error=" << static_cast<int>(encoded32.error) << '\n'; return false; }
     const auto decoded32 = decode_bmp(encoded32.bytes);
     if (!decoded32) { std::cerr << "32-bit decode error=" << static_cast<int>(decoded32.error) << '\n'; return false; }
-    if (decoded32.image.pixels != source.pixels) { std::cerr << "32-bit pixels mismatch\n"; return false; }
+    if (decoded32.image.pixels != source.pixels) {
+        print_pixels("32-bit pixels mismatch", source.pixels, decoded32.image.pixels);
+        return false;
+    }
     return true;
 }
 
@@ -41,8 +63,6 @@ bool handles_row_padding_and_top_down_images() {
     const auto encoded = encode_bmp(source, 24);
     if (!encoded || encoded.bytes.size() != 62U) return false;
 
-    // A positive BMP height stores the bottom row first. Convert this test
-    // fixture to top-down storage by negating the height and swapping rows.
     auto top_down = encoded.bytes;
     top_down[22] = 0xfeU;
     top_down[23] = 0xffU;
@@ -52,8 +72,11 @@ bool handles_row_padding_and_top_down_images() {
         std::swap(top_down[54U + i], top_down[58U + i]);
 
     const auto decoded = decode_bmp(top_down);
-    return decoded && decoded.image.width == 1 && decoded.image.height == 2
-        && decoded.image.pixels == source.pixels;
+    if (!decoded) { std::cerr << "top-down decode error=" << static_cast<int>(decoded.error) << '\n'; return false; }
+    if (decoded.image.width != 1 || decoded.image.height != 2) { std::cerr << "top-down dimensions mismatch\n"; return false; }
+    if (decoded.image.pixels != source.pixels)
+        print_pixels("top-down pixels mismatch", source.pixels, decoded.image.pixels);
+    return decoded.image.pixels == source.pixels;
 }
 
 bool rejects_invalid_header_and_pixel_offset() {
@@ -66,7 +89,7 @@ bool rejects_invalid_header_and_pixel_offset() {
     source.pixels = {{1, 2, 3, 255}};
     auto encoded = encode_bmp(source, 24);
     if (!encoded) return false;
-    encoded.bytes[10] = 1U; // Pixel data overlaps the DIB header.
+    encoded.bytes[10] = 1U;
     return decode_bmp(encoded.bytes).error == ImageIoError::InvalidHeader;
 }
 
@@ -78,7 +101,10 @@ bool dispatches_bmp_by_signature() {
     const auto encoded = encode_bmp(source, 24);
     if (!encoded) return false;
     const auto decoded = decode_image(encoded.bytes, ImageFormat::Auto);
-    return decoded && decoded.image.pixels == source.pixels;
+    if (!decoded) { std::cerr << "auto BMP decode error=" << static_cast<int>(decoded.error) << '\n'; return false; }
+    if (decoded.image.pixels != source.pixels)
+        print_pixels("auto BMP pixels mismatch", source.pixels, decoded.image.pixels);
+    return decoded.image.pixels == source.pixels;
 }
 }
 
