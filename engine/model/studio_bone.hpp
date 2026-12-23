@@ -1,5 +1,6 @@
 #pragma once
 #include <array>
+#include <cstddef>
 #include <cstdint>
 namespace sx::model {
 inline constexpr std::uint64_t kStudioBoneV10Size = 112;
