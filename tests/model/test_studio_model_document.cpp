@@ -194,6 +194,15 @@ int main()
         || document.triangles()->front().vertices[1].position.x != 1.0f
         || document.triangles()->front().vertices[2].position.y != 1.0f
         || document.triangles()->front().vertices[2].s != 20
+        || document.mesh_texture_slots() == nullptr
+        || document.mesh_texture_slots()->size() != 1
+        || document.mesh_texture_slots()->front() != 0
+        || document.render_batches() == nullptr
+        || document.render_batches()->size() != 1
+        || document.render_batches()->front().mesh_index != 0
+        || document.render_batches()->front().first_triangle != 0
+        || document.render_batches()->front().triangle_count != 1
+        || document.render_batches()->front().texture_slot != 0
         || document.texture_slot_for_mesh(0) != 0
         || document.texture_slot_for_mesh(1).has_value()
         || !document.select_skin_family(0)
