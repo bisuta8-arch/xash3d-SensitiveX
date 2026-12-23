@@ -77,6 +77,19 @@ target_include_directories(sx_model
 
 target_link_libraries(sx_model PUBLIC sx_foundation)
 
+add_library(sx_palette STATIC
+    engine/palette/goldsrc_palette.cpp
+    engine/palette/palette_manager.cpp
+)
+
+target_include_directories(sx_palette
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine
+)
+
+add_executable(test_palette_manager tests/palette/test_palette_manager.cpp)
+target_link_libraries(test_palette_manager PRIVATE sx_palette)
+
 add_executable(test_studio_header tests/model/test_studio_header.cpp)
 target_link_libraries(test_studio_header PRIVATE sx_model)
 
@@ -136,4 +149,5 @@ if(BUILD_TESTING)
     add_test(NAME model.geometry_assembler COMMAND test_geometry_assembler)
     add_test(NAME model.texture_reader COMMAND test_texture_reader)
     add_test(NAME model.texture_decoder COMMAND test_texture_decoder)
+    add_test(NAME palette.manager COMMAND test_palette_manager)
 endif()
