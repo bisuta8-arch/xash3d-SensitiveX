@@ -219,11 +219,10 @@ Upstream changes will not be merged automatically. SensitiveX-specific architect
 
 ## Current Priorities
 
-1. Build the CMake project and run the Foundation, ByteReader, and HeaderReader tests on supported desktop toolchains.
-2. Add checked count × record-size range validation and explicit format limits for top-level model sections.
-3. Build the validated section directory.
-4. Decode the first static model records (bones, body parts, and submodels) with fixture-based tests.
-5. Expand geometry, texture, skin, and animation parsing before starting the Model Viewer.
+1. Build the CMake project and run the Foundation, ByteReader, HeaderReader, and SectionDirectory tests on supported desktop toolchains.
+2. Decode the first static model records (bones, body parts, and submodels) with fixture-based tests.
+3. Validate nested offsets and cross-references.
+4. Expand geometry, texture, skin, and animation parsing before starting the Model Viewer.
 
 ## License
 
