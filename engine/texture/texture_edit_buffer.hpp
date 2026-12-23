@@ -25,6 +25,7 @@ public:
     [[nodiscard]] TextureEditError fill(Rgba8 color);
     [[nodiscard]] TextureEditError replace_color(Rgba8 from, Rgba8 to);
     [[nodiscard]] TextureEditError flip_horizontal();
+    [[nodiscard]] TextureEditError replace_pixels(std::span<const Rgba8> pixels);
     [[nodiscard]] TextureEditError undo();
     [[nodiscard]] TextureEditError redo();
 
