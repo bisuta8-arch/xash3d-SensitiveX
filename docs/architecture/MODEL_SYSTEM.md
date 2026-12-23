@@ -3,313 +3,151 @@
 **Status:** Proposed architecture  
 **Scope:** GoldSrc Studio Model loading, inspection, and runtime representation  
 **Initial format target:** Half-Life GoldSrc Studio Model (.mdl), version 10 (`IDST`)  
-**Implementation status:** Initial ByteReader, GoldSrc v10 HeaderReader, SectionDirectory, and first bone SectionReader source/tests added; local build/test execution pending
+**Implementation status:** ByteReader, HeaderReader, SectionDirectory, bone SectionReader, and BoneHierarchyValidator source/tests added; local build/test execution pending
 
 ## 1. Purpose
 
 The Model System loads, validates, represents, and exposes 3D model data to SensitiveX tools. It is a foundational subsystem for Model Viewer, Model Inspector, Animation and Sequence Viewer, Skin Manager, Texture Editor integration, and model rendering.
 
-The first format target is the Half-Life GoldSrc Studio Model format (.mdl), specifically the version 10 Studio Model format identified by the `IDST` signature. The initial loader scope is deliberately limited to this format version. Additional versions or variants may be added only after their structures are verified and compatibility tests exist.
+The first format target is the Half-Life GoldSrc Studio Model format (.mdl), specifically version 10 identified by the `IDST` signature. Additional versions or variants may be added only after their structures are verified and compatibility tests exist.
 
-This document describes intended architecture. It does not claim that a loader, renderer, or editor is already implemented.
+This document describes intended architecture. It does not claim that a complete loader, renderer, or editor is already implemented.
 
 ## 2. Initial Format Scope
 
-### 2.1 Supported target
-
-The first implementation target is the **GoldSrc Studio Model version 10** format:
-
+The first implementation target is GoldSrc Studio Model version 10:
 - File extension: `.mdl`
-- Expected format identifier: `IDST`
-- Expected version: `10`
+- Format identifier: `IDST`
+- Version: `10`
 
-The loader must validate both the identifier and version before interpreting version-specific structures. A file with a different identifier or version must be reported as unsupported; it must not be parsed as version 10.
+The loader must validate the identifier and version before interpreting version-specific structures. This is not the Quake `.mdl` format (`IDPO`) or the Source Engine model format.
 
-This scope refers to the GoldSrc Studio Model format, not the Quake `.mdl` format (`IDPO`) and not the Source Engine model format.
+The staged data scope includes header metadata, bones and hierarchy, body parts, submodels, meshes, vertices, normals, embedded textures, skin families, sequences, attachments, and hitboxes. Each structure must be verified against the format definition and tested before support is claimed.
 
-### 2.2 Initial data coverage
+Related external texture and sequence-group files are planned compatibility work, not current support.
 
-The version 10 implementation is planned to cover, in staged development:
+## 3. Design Goals
 
-- header and model metadata;
-- bones and bone hierarchy;
-- body parts, submodels, meshes, vertices, and normals;
-- embedded texture descriptors and texture pixel/palette data;
-- skin-family mappings;
-- sequence descriptors and animation data;
-- supported attachment and hitbox metadata.
+- Correct parsing according to verified GoldSrc structures.
+- Defensive validation of every file-derived count, offset, range, and cross-reference.
+- Separation of parsing from rendering, editing, and UI.
+- Preservation of source-format values for inspection and safe editing.
+- Stable internal data for higher-level tools.
+- Testability without a window or graphics context.
+- Incremental format compatibility with regression tests.
 
-Each structure must be implemented only after its layout, offsets, counts, and relationships have been verified against the version 10 format and tested with representative files.
+## 4. Architectural Position
 
-### 2.3 Related external files
+The Model System depends on Foundation and approved file/resource access. It must not depend on UI or a concrete graphics API.
 
-The architecture should allow the resource layer to resolve related files when they are required by a model:
-
-- GoldSrc external texture companion files, commonly named with a `T` suffix (for example, `modelT.mdl`);
-- external sequence-group files, commonly using numbered companion names (for example, `model01.mdl`).
-
-These companion-file cases are **planned compatibility work**, not a claim of current support. Their naming rules, lookup behavior, validation, and failure handling must be confirmed against the format and test assets before implementation.
-
-### 2.4 Compatibility policy
-
-Version 10 is the first supported target, not a promise that every real-world model variant will work immediately. Unsupported extensions, unusual companion-file arrangements, or malformed structures must produce clear diagnostics. Broader compatibility must be added incrementally with regression tests.
-
-## 4. Design Goals
-
-- **Correct parsing:** Read model data according to verified GoldSrc format definitions.
-- **Defensive validation:** Treat every file as untrusted input; validate offsets, counts, sizes, and ranges before accessing data.
-- **Separation of concerns:** Keep binary parsing separate from rendering, editing, and UI.
-- **Preservation:** Retain enough source information to support inspection and safe editing/export workflows.
-- **Stable internal representation:** Expose documented model data to higher-level tools.
-- **Texture independence:** Geometry and animation data must not require the Texture Editor or graphics backend.
-- **Testability:** Parser and validation logic must run without a window or graphics context.
-- **Incremental compatibility:** Add format variants through explicit versioned support, not assumptions.
-
-## 3. Architectural Position
-
-The Model System depends on Foundation and approved low-level resource/file access. It must not depend on the UI or a concrete graphics API.
-
-Logical dependency flow:
-
-- Model Viewer, Inspector, and Editor use the Model System API.
-- The API exposes validated model data, texture references, and animation data.
-- The MDL Loader parses input and invokes validation.
-- File/resource access and Foundation provide lower-level services.
-- Graphics consumes model data through a separate rendering interface.
-- Texture System consumes validated texture references through a separate interface.
-
-This describes logical responsibilities, not an implemented dependency graph.
+Model Viewer, Inspector, and Editor consume validated model data. The MDL Loader parses input and invokes validation. Graphics consumes validated geometry through a separate interface; Texture System consumes validated texture references.
 
 ## 5. Main Components
 
-### 4.1 Model API
+### 5.1 Model API
 
-Provides the public interface used by applications and other subsystems.
+Provides operations to load a model, query metadata and supported features, access validated geometry/textures/skins/sequences, and release resources deterministically. It must not expose pointers into unchecked file offsets.
 
-Expected operations:
-- load a model from a resource source;
-- query metadata and supported features;
-- access validated geometry, meshes, texture references, and skin families;
-- access animation sequence and body-part information;
-- release model resources deterministically.
+### 5.2 MDL Loader
 
-The public API must not expose pointers into unvalidated file offsets or require callers to understand the binary MDL layout.
+The loader uses explicit stages:
+1. Read through a bounded input abstraction.
+2. Validate the header and supported format/version.
+3. Validate top-level counts, offsets, sizes, and ranges.
+4. Decode top-level records.
+5. Decode nested geometry and mesh references.
+6. Decode texture and skin-family data.
+7. Decode supported sequence and animation data.
+8. Produce validated internal model data.
+9. Return structured errors for unsupported or malformed input.
 
-### 4.2 MDL Loader
+The loader must not create GPU objects, open windows, or modify source files.
 
-Decodes the supported GoldSrc Studio Model file structure.
+### 5.3 Validation
 
-The loader should use explicit stages:
-
-1. Read the file or resource through a bounded input abstraction.
-2. Validate the header and supported format identifier/version.
-3. Validate declared counts, offsets, and referenced ranges.
-4. Decode top-level model structures.
-5. Decode geometry and mesh references.
-6. Decode embedded texture metadata and skin-family references.
-7. Decode supported body-part and animation/sequence metadata.
-8. Produce a validated internal model representation.
-9. Return structured errors for unsupported, malformed, or truncated input.
-
-The loader must not create GPU objects, open windows, or modify the source file.
-
-### 4.3 Validation
-
-Protects the application from malformed or hostile model files.
-
-Rules:
 - Check file size before reading.
-- Check every offset and byte range against the available file length.
-- Check multiplication and addition for integer overflow before calculating array sizes or ranges.
-- Reject negative or unreasonable counts where the format does not permit them.
-- Apply documented upper limits to resource-intensive structures.
-- Validate indices and cross-references before exposing them to consumers.
-- Avoid unbounded allocations based on file-provided values.
-- Return useful error codes and diagnostic context when validation fails.
+- Check every offset and byte range against available data.
+- Check multiplication and addition for overflow.
+- Reject invalid counts and indices.
+- Apply documented limits to resource-intensive structures.
+- Validate cross-references before exposing data.
+- Avoid unbounded allocations from file-provided values.
+- Return deterministic structured errors.
 
-Validation must be deterministic and must not rely on assertions for malformed external input.
+Validation must not rely on assertions for malformed external input.
 
-### 4.4 Internal Model Representation
+### 5.4 Internal Model Representation
 
-Stores decoded data independently of the original binary layout.
+Conceptual data groups include header metadata; bones and hierarchy; body parts and submodels; vertices and normals; meshes and triangle commands; texture descriptors; skin mappings; sequences and animation; attachments and hitboxes.
 
-Conceptual data groups:
-- model header and metadata;
-- bones and hierarchy;
-- body parts and submodels;
-- vertices and normals;
-- mesh and triangle-command data;
-- texture descriptors and references;
-- skin-family mappings;
-- sequence and animation descriptors;
-- attachment, hitbox, or other supported metadata where required.
+The representation should distinguish original source values, normalized values, and derived rendering data. Derived data must not overwrite decoded source data.
 
-Exact structures must be finalized against the verified GoldSrc format definition and actual model samples. Do not assume every field in every MDL version is supported initially.
+### 5.5 Texture References
 
-The internal representation should distinguish:
-- source-format values needed for inspection or round-trip preservation;
-- normalized values used by viewer and editor tools;
-- derived data generated for rendering.
+The Model System provides validated texture names, dimensions, format metadata, pixel/palette references, and skin-family mappings where supported. The Texture System owns decoding, display, replacement, and export.
 
-Derived rendering data must not overwrite decoded source data.
+### 5.6 Animation and Sequence Data
 
-### 4.5 Texture References
+Sequence descriptors and animation channels are decoded separately from UI playback. Animation sampling consumes validated sequence and bone data.
 
-Expose model texture information without taking ownership of texture editing.
+### 5.7 Model Inspector
 
-The Model System should provide:
-- texture names or identifiers when present;
-- dimensions and format metadata supported by the file version;
-- validated references to embedded texture pixel and palette data, where applicable;
-- skin-family mapping information.
+The Inspector exposes validated metadata, counts, warnings, and unsupported features. It must not display unchecked offsets as trusted model data.
 
-The Texture System owns decoding, display, replacement, and export. The Model System provides validated source data and stable references.
+## 6. Current Parsing Pipeline
 
-Texture replacement must be represented as an explicit edit or override, not as an unnoticed mutation of the original loaded file data.
+The current implementation is an incremental foundation, not yet a complete MDL loader:
 
-### 4.6 Animation and Sequence Data
+1. **ByteReader** — bounded little-endian primitive reads.
+2. **HeaderReader** — decodes the GoldSrc v10 header field-by-field.
+3. **SectionDirectory** — validates top-level count/offset ranges.
+4. **SectionReader** — decodes the fixed-size bone records.
+5. **BoneHierarchyValidator** — validates parent references, detects cycles, identifies roots, and prepares a parent-before-child order.
 
-Make animation structures available to preview tools.
+Body parts, submodels, meshes, vertices, normals, textures, skins, and animation records remain future work.
 
-The initial architecture should account for:
-- sequence descriptors;
-- animation frame and channel data;
-- bone hierarchy relationships;
-- sequence labels and playback metadata where available.
+## 7. Data Ownership and Lifetime
 
-Animation sampling and playback can be a separate runtime component consuming validated model data. The loader itself should not contain UI playback logic.
+The resource layer owns the input buffer. The loader owns temporary parsing state. A loaded model owns decoded data or a documented immutable backing store. Consumers receive read-only views unless using an explicit editing API. Texture working images and GPU resources are owned by their respective systems.
 
-### 4.7 Model Inspector Interface
+The initial implementation favors predictable ownership over premature zero-copy optimization.
 
-Expose safe metadata for diagnostic and inspection tools.
+## 8. Editing and Export Boundary
 
-The inspector may query:
-- format identifier and version;
-- model name and declared dimensions;
-- counts of bones, body parts, submodels, meshes, textures, skins, and sequences;
-- validation warnings;
-- unsupported features or sections.
+The Model System is initially a loader and validated data provider, not a general-purpose binary editor. Editing/export must preserve source data, track changes explicitly, validate replacements, avoid overwriting originals by default, and reload exported files through the validator. Round-trip preservation must not be promised until tested.
 
-Inspector output must be derived from validated model data, not raw unchecked offsets.
+## 9. Error Handling
 
-## 6. Data Ownership and Lifetime
+Errors should distinguish resource access failure, unsupported format/version, truncation, invalid header, out-of-range offsets, invalid counts or overflow, invalid references, unsupported features, and allocation failure. Diagnostics may include section names and byte offsets without exposing unsafe pointers.
 
-1. The resource/file layer owns the input stream or source byte buffer.
-2. The loader owns temporary parsing state.
-3. A successfully loaded model owns its decoded internal data, or references a documented immutable backing store.
-4. Consumers receive read-only views unless they use an explicit editing API.
-5. The Texture System owns decoded working images and texture-edit state.
-6. The renderer owns GPU resources created from model data.
-7. Releasing a model must not leave dangling references in the viewer, editor, or renderer.
+## 10. Testing Strategy
 
-The first implementation should prefer simple, predictable ownership over premature zero-copy optimization.
+Use generated fixtures and legally obtained or user-provided model samples. Tests should cover valid minimal files, representative nested structures, textures and skins, sequences, truncated boundaries, invalid offsets/counts, arithmetic overflow, and invalid cross-references.
 
-## 7. Editing and Export Boundary
-
-The Model System is initially a loader and validated data provider, not a general-purpose binary editor.
-
-Texture replacement and model export require a separate editing/export design:
-- preserve original source data;
-- track changed assets explicitly;
-- validate replacement dimensions and supported texture properties;
-- define whether an operation exports a new file or overwrites an existing file;
-- never overwrite the user's original model by default;
-- re-open and validate exported files with the loader;
-- test exported files in compatible GoldSrc tools or runtime environments where practical.
-
-Round-trip preservation of unknown or unsupported data must not be promised until demonstrated by tests.
-
-## 8. Error Handling
-
-The Model System should use Foundation's error conventions.
-
-Errors should distinguish at least:
-- file/resource access failure;
-- unsupported format identifier or version;
-- truncated file;
-- invalid header;
-- out-of-range offset;
-- invalid count or size overflow;
-- invalid cross-reference or index;
-- unsupported feature;
-- allocation failure.
-
-Diagnostics may include the relevant section name and byte offset, but should not expose unsafe pointers or cause the parser to continue after a fatal structural error.
-
-## 9. Testing Strategy
-
-Build a model-format test corpus with legally obtained, user-provided, or project-created test assets.
-
-Initial tests:
-- valid minimal model;
-- representative model with multiple body parts and submodels;
-- model with multiple textures and skin families;
-- model with animation sequences;
-- truncated file at several structural boundaries;
-- invalid header and unsupported version;
-- offsets outside the file;
-- excessive counts and arithmetic-overflow cases;
-- invalid mesh, vertex, bone, or sequence references.
-
-Testing requirements:
-- parser tests must run without a graphics context;
-- malformed input must fail safely and predictably;
-- tests should verify decoded counts and selected known values;
-- regression samples should be retained when a parsing bug is fixed;
-- exported files should be reloaded and validated.
-
-Do not include copyrighted game assets in the repository unless redistribution is explicitly permitted. Tests can use generated fixtures or locally supplied files.
-
-## 10. Proposed Directory Layout
-
-Conceptual target layout, to be reconciled with the existing repository and build conventions:
-
-    engine/
-      models/
-        include/
-          sx/
-            sx_model.h
-            sx_model_info.h
-            sx_model_error.h
-        src/
-          sx_model.c
-          sx_model_validate.c
-          formats/
-            goldsrc/
-              sx_goldsrc_mdl.h
-              sx_goldsrc_mdl_loader.c
-        tests/
-          model_loader_tests/
-
-Exact language, extensions, and public-header placement must follow the verified Xash3D/SensitiveX source baseline. These paths are not yet implemented.
+Parser tests must run without a graphics context. Malformed input must fail safely. Do not redistribute copyrighted game assets unless permission allows it.
 
 ## 11. Dependencies and Boundaries
 
-1. Model System may depend on Foundation and approved resource/file abstractions.
-2. Model System must not depend on Model Viewer UI.
-3. Model System must not depend on OpenGL, OpenGL ES, or another concrete graphics API.
-4. Texture System may consume validated texture information from Model System.
-5. Graphics may consume validated geometry and material references from Model System.
-6. Animation preview may consume validated sequence and bone data.
-7. Model System must not depend on Texture Editor, renderer, or platform UI.
-8. Circular dependencies between Model System, Texture System, and Graphics are not allowed.
+1. Model System may depend on Foundation and resource/file abstractions.
+2. It must not depend on Model Viewer UI.
+3. It must not depend on OpenGL, OpenGL ES, or another concrete graphics API.
+4. Texture System and Graphics consume validated data through defined interfaces.
+5. Circular dependencies among Model System, Texture System, and Graphics are not allowed.
 
 ## 12. Implementation Milestones
 
-1. Verify the exact Xash3D FWGS baseline and existing GoldSrc MDL loading code.
-2. Confirm the supported MDL version and document its structures.
-3. Build a small set of safe parser tests and model fixtures.
-4. Define the public Model System API and error mapping.
-5. [x] Extend the HeaderReader with complete checked top-level section-range validation in SectionDirectory.
-6. [x] Decode the first fixed-size model records (GoldSrc bones) through SectionReader.
+1. Verify the upstream Xash3D FWGS baseline and GoldSrc MDL structures.
+2. [x] Implement bounded Foundation ByteReader.
+3. [x] Decode and validate the GoldSrc v10 header.
+4. [x] Validate top-level sections in SectionDirectory.
+5. [x] Decode GoldSrc v10 bone records in SectionReader.
+6. [x] Validate bone parent relationships and hierarchy cycles.
 7. Decode body parts, submodels, and geometry references.
 8. Validate nested offsets and cross-references.
-7. Add geometry and texture references.
-8. Add skin-family and sequence metadata.
-9. Connect validated model data to a basic Model Viewer.
-10. Expand format coverage only with tests.
+9. Add texture, skin-family, and sequence metadata.
+10. Connect validated model data to a basic Model Viewer.
 
-**Model System completion criterion:** SensitiveX can load and validate its documented GoldSrc MDL scope, expose stable model data to tools, and reject malformed input safely without depending on a graphics context.
+**Completion criterion:** SensitiveX safely loads its documented GoldSrc MDL scope, exposes stable model data to tools, and rejects malformed input without depending on a graphics context.
 
 ---
 
