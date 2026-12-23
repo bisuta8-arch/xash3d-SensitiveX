@@ -3,7 +3,7 @@
 **Status:** Proposed architecture  
 **Scope:** GoldSrc Studio Model loading, inspection, and runtime representation  
 **Initial format target:** Half-Life GoldSrc Studio Model (.mdl), version 10 (`IDST`)  
-**Implementation status:** Initial ByteReader and GoldSrc v10 HeaderReader source and tests added; local build/test execution pending
+**Implementation status:** Initial ByteReader, GoldSrc v10 HeaderReader, and SectionDirectory source and tests added; local build/test execution pending
 
 ## 1. Purpose
 
@@ -300,7 +300,7 @@ Exact language, extensions, and public-header placement must follow the verified
 2. Confirm the supported MDL version and document its structures.
 3. Build a small set of safe parser tests and model fixtures.
 4. Define the public Model System API and error mapping.
-5. Extend the initial HeaderReader with complete checked section-range validation.
+5. [x] Extend the HeaderReader with complete checked top-level section-range validation in SectionDirectory.
 6. Decode the minimum data required to inspect a model.
 7. Add geometry and texture references.
 8. Add skin-family and sequence metadata.
