@@ -4,7 +4,7 @@
 
 ## Scope
 
-The first SectionReader stage decodes the fixed-size mstudiobone_t array from a validated SectionDirectory. It does not yet decode body parts, submodels, meshes, vertices, normals, or animation records.
+The first SectionReader stage decodes the fixed-size `mstudiobone_t` array from a validated SectionDirectory. It does not yet decode body parts, submodels, meshes, vertices, normals, or animation records.
 
 ## Bone record layout
 
@@ -28,20 +28,22 @@ The name width is verified against the upstream FWGS studio format definition (M
 - Rechecks the bone range byte size and actual input-buffer bounds.
 - Validates parent indices: -1 means no parent; other values must refer to an existing bone and cannot refer to the same bone.
 - Validates controller references: -1 means no controller; other values must refer to an existing controller.
-- Does not yet detect longer parent cycles or validate finite transform values; these are assigned to CrossReferenceValidator / semantic validation.
+- Longer parent cycles are checked by the separate **BoneHierarchyValidator** after records have been decoded.
+- Finite transform-value validation remains future semantic-validation work.
 - Does not modify the input buffer.
 
 ## API
 
-read_studio_bones_v10(file_data, header, directory) returns decoded StudioBoneV10 records or a structured SectionReadError.
+`read_studio_bones_v10(file_data, header, directory)` returns decoded StudioBoneV10 records or a structured SectionReadError.
 
 ## Tests
 
 The initial fixture tests cover one valid root bone and decoded fields, invalid parent index, invalid controller index, a buffer shorter than the declared file length, inconsistent section range metadata, and an empty bone list.
 
+The separate BoneHierarchyValidator tests cover empty and multiple-root hierarchies, parent-before-child ordering, invalid parent references, and short and longer cycles.
+
 ## Next work
 
-1. Add hierarchy-cycle validation.
-2. Decode body-part records and their nested submodel arrays.
-3. Decode submodel mesh, vertex, and normal metadata.
-4. Add generated fixtures for nested offsets and malformed references.
+1. Decode body-part records and their nested submodel arrays.
+2. Decode submodel mesh, vertex, and normal metadata.
+3. Add generated fixtures for nested offsets and malformed references.
