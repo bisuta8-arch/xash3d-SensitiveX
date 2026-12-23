@@ -8,11 +8,12 @@ namespace {
 bool make_render_vertex(const StudioTriangleVertexV10& source,
     std::span<const StudioVertexV10> vertices,
     std::span<const StudioNormalV10> normals,
-    StudioRenderVertexV10& output, GeometryAssemblyError& error) noexcept {
+    std::size_t mesh_normal_count, StudioRenderVertexV10& output, GeometryAssemblyError& error) noexcept {
     if (source.vertex_index < 0 || static_cast<std::size_t>(source.vertex_index) >= vertices.size()) {
         error = GeometryAssemblyError::InvalidVertexIndex; return false;
     }
-    if (source.normal_index < 0 || static_cast<std::size_t>(source.normal_index) >= normals.size()) {
+    if (source.normal_index < 0 || static_cast<std::size_t>(source.normal_index) >= normals.size()
+        || static_cast<std::size_t>(source.normal_index) >= mesh_normal_count) {
         error = GeometryAssemblyError::InvalidNormalIndex; return false;
     }
     const auto& vertex = vertices[static_cast<std::size_t>(source.vertex_index)];
@@ -64,9 +65,9 @@ GeometryAssemblyResult assemble_studio_geometry_v10(
             const auto emit_triangle = [&](const StudioTriangleVertexV10& a,
                 const StudioTriangleVertexV10& b, const StudioTriangleVertexV10& c) -> bool {
                 StudioTriangleV10 triangle{}; triangle.mesh_index=mesh_index;
-                if (!make_render_vertex(a,vertices,normals,triangle.vertices[0],result.error)
-                    || !make_render_vertex(b,vertices,normals,triangle.vertices[1],result.error)
-                    || !make_render_vertex(c,vertices,normals,triangle.vertices[2],result.error)) return false;
+                if (!make_render_vertex(a,vertices,normals,static_cast<std::size_t>(meshes[mesh_index].num_normals),triangle.vertices[0],result.error)
+                    || !make_render_vertex(b,vertices,normals,static_cast<std::size_t>(meshes[mesh_index].num_normals),triangle.vertices[1],result.error)
+                    || !make_render_vertex(c,vertices,normals,static_cast<std::size_t>(meshes[mesh_index].num_normals),triangle.vertices[2],result.error)) return false;
                 try { result.triangles.push_back(triangle); }
                 catch (const std::bad_alloc&) { result.error=GeometryAssemblyError::AllocationFailure; return false; }
                 return true;
