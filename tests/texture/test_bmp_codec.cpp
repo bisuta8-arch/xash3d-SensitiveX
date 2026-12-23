@@ -16,17 +16,20 @@ bool bmp_round_trip_24_and_32_bit() {
     };
 
     const auto encoded24 = encode_bmp(source, 24);
-    if (!encoded24 || encoded24.bytes.size() != 70U) return false;
+    if (!encoded24) { std::cerr << "24-bit encode error=" << static_cast<int>(encoded24.error) << '\\n'; return false; }
+    if (encoded24.bytes.size() != 70U) { std::cerr << "24-bit size=" << encoded24.bytes.size() << '\\n'; return false; }
     const auto decoded24 = decode_bmp(encoded24.bytes);
-    if (!decoded24 || decoded24.image.width != 2 || decoded24.image.height != 2)
-        return false;
-    if (decoded24.image.pixels[0] != Rgba8{255, 0, 0, 255}) return false;
-    if (decoded24.image.pixels[1] != Rgba8{0, 255, 0, 255}) return false;
+    if (!decoded24) { std::cerr << "24-bit decode error=" << static_cast<int>(decoded24.error) << '\\n'; return false; }
+    if (decoded24.image.width != 2 || decoded24.image.height != 2) { std::cerr << "24-bit dimensions mismatch\\n"; return false; }
+    if (decoded24.image.pixels[0] != Rgba8{255, 0, 0, 255}) { std::cerr << "24-bit pixel 0 mismatch\\n"; return false; }
+    if (decoded24.image.pixels[1] != Rgba8{0, 255, 0, 255}) { std::cerr << "24-bit pixel 1 mismatch\\n"; return false; }
 
     const auto encoded32 = encode_bmp(source, 32);
-    if (!encoded32) return false;
+    if (!encoded32) { std::cerr << "32-bit encode error=" << static_cast<int>(encoded32.error) << '\\n'; return false; }
     const auto decoded32 = decode_bmp(encoded32.bytes);
-    return decoded32 && decoded32.image.pixels == source.pixels;
+    if (!decoded32) { std::cerr << "32-bit decode error=" << static_cast<int>(decoded32.error) << '\\n'; return false; }
+    if (decoded32.image.pixels != source.pixels) { std::cerr << "32-bit pixels mismatch\\n"; return false; }
+    return true;
 }
 
 bool handles_row_padding_and_top_down_images() {
