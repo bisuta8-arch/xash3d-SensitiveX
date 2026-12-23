@@ -42,7 +42,7 @@ CMake is the single approved build system for new SensitiveX modules. Waf is not
 | BodyPartReader | Body-part descriptors and nested SubModel range validation | Source and tests added |
 | SubModelReader | Submodel descriptors and mesh/vertex/normal range validation | Source and tests added |
 | MeshReader | Mesh descriptors, skin references and triangle stream start validation | Source and tests added |
-| TriangleCommandReader | Variable-length triangle strip/fan command decoding | Planned |
+| TriangleCommandReader | Variable-length triangle strip/fan command decoding and index validation | Source and tests added |
 | Texture reader | Texture descriptors and pixel/palette data | Planned |
 | Sequence reader | Sequence and animation data | Planned |
 
