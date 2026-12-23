@@ -46,7 +46,7 @@ CMake is the single approved build system for new SensitiveX modules. Waf is not
 | VertexReader | Vertex bone indices and position vectors | Source and tests added |
 | NormalReader | Normal bone indices and direction vectors | Source and tests added |
 | GeometryAssembler | Expands strip/fan commands into render-ready CPU triangles | Source and tests added |
-| Texture reader | Texture descriptors and pixel/palette data | Planned |
+| TextureReader | Texture descriptors, indexed pixels, and RGB palettes | Source and tests added |
 | Sequence reader | Sequence and animation data | Planned |
 
 **Validation note:** CMake targets and CTest entries are registered, but a complete local CMake build and test run has not yet been verified.
