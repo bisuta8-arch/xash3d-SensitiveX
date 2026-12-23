@@ -11,6 +11,9 @@
 #include "model/vertex_reader.hpp"
 #include "palette/studio_texture_palette_session.hpp"
 
+#include <algorithm>
+#include <cmath>
+#include <limits>
 #include <new>
 #include <stdexcept>
 #include <utility>
@@ -247,6 +250,36 @@ StudioModelDocument::render_batch_view(std::size_t batch_index) const noexcept {
     if (batch.texture_slot && *batch.texture_slot < state_->textures.size())
         view.texture = &state_->textures[*batch.texture_slot];
     return view;
+}
+
+std::optional<StudioModelBoundsV10> StudioModelDocument::bounds() const noexcept {
+    if (!state_) return std::nullopt;
+
+    StudioModelBoundsV10 result{};
+    bool has_vertex = false;
+    const auto include = [&](const StudioVector3V10& position) {
+        if (!std::isfinite(position.x) || !std::isfinite(position.y)
+            || !std::isfinite(position.z))
+            return;
+        if (!has_vertex) {
+            result.minimum = position;
+            result.maximum = position;
+            has_vertex = true;
+            return;
+        }
+        result.minimum.x = std::min(result.minimum.x, position.x);
+        result.minimum.y = std::min(result.minimum.y, position.y);
+        result.minimum.z = std::min(result.minimum.z, position.z);
+        result.maximum.x = std::max(result.maximum.x, position.x);
+        result.maximum.y = std::max(result.maximum.y, position.y);
+        result.maximum.z = std::max(result.maximum.z, position.z);
+    };
+
+    for (const auto& triangle : state_->triangles)
+        for (const auto& vertex : triangle.vertices)
+            include(vertex.position);
+
+    return has_vertex ? std::optional<StudioModelBoundsV10>{result} : std::nullopt;
 }
 
 bool StudioModelDocument::select_skin_family(std::size_t family_index) noexcept {
