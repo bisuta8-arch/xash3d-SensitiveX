@@ -14,6 +14,9 @@ TextureDecodeResult decode_studio_textures_v10(std::span<const StudioTextureV10>
     catch (const std::length_error&) { result.error=TextureDecodeError::AllocationFailure; return result; }
 
     const std::vector<StudioRgba8> output_probe{};
+    constexpr auto max_vector_elements =
+        static_cast<std::uint64_t>(std::numeric_limits<std::ptrdiff_t>::max())
+        / sizeof(StudioRgba8);
     for (const auto& source : textures) {
         if (source.width<=0 || source.height<=0) {
             result.error=TextureDecodeError::InvalidDimensions; result.textures.clear(); return result;
@@ -25,7 +28,8 @@ TextureDecodeResult decode_studio_textures_v10(std::span<const StudioTextureV10>
         }
         const auto pixel_count=width*height;
         if (pixel_count>static_cast<std::uint64_t>(std::numeric_limits<std::size_t>::max()/sizeof(StudioRgba8))
-            || pixel_count>static_cast<std::uint64_t>(output_probe.max_size())) {
+            || pixel_count>static_cast<std::uint64_t>(output_probe.max_size())
+            || pixel_count>max_vector_elements) {
             result.error=TextureDecodeError::OutputSizeOverflow; result.textures.clear(); return result;
         }
         if (pixel_count!=source.indexed_pixels.size()) {
