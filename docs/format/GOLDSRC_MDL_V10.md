@@ -1,7 +1,7 @@
 # GoldSrc Studio Model v10 — Binary Format Specification
 
 **Project:** SensitiveX  
-**Status:** HeaderReader and top-level SectionDirectory initial implementations added; build/test execution pending  
+**Status:** HeaderReader, top-level SectionDirectory, and initial bone SectionReader added; local build/test execution pending  
 **Initial target:** GoldSrc Studio Model, version 10  
 **Extension:** `.mdl`  
 **Primary identifier:** `IDST`  
@@ -184,7 +184,7 @@ This directory is not a guarantee that every section is required for every model
 
 ## 8. Key Record Families
 
-The following descriptions identify the principal records needed by the initial viewer. Exact record sizes and every field offset must be confirmed from the chosen version-10 definition and fixture tests before implementation.
+The following descriptions identify the principal records needed by the initial viewer. Exact record sizes and every field offset must be confirmed from the chosen version-10 definition and fixture tests before implementation. The first bone record decoder is now implemented independently using the verified fixed-width layout.
 
 ### 8.1 Bones
 
@@ -318,7 +318,7 @@ Recommended independent implementation stages:
 1. **ByteReader** — bounded little-endian reads for fixed-width integers and floats. Initial C++20 implementation and tests have been added; local build/test execution remains pending.
 2. **HeaderReader** — initial field-by-field decoder for the 244-byte v10 main header is implemented in `engine/model/studio_header.cpp`; it checks `IDST`, version 10, declared length, non-negative counts, and basic top-level offsets.
 3. **SectionDirectory** — implemented initial top-level fixed-record range validation with checked arithmetic; nested structures and format-specific semantic limits remain future work.
-4. **SectionReader** — decode each validated record family.
+4. **SectionReader** — initial bone record decoding is implemented; decode the remaining validated record families.
 5. **CrossReferenceValidator** — validate indices and relationships between sections.
 6. **ModelBuilder** — produce SensitiveX-owned internal data.
 7. **Diagnostics** — return structured errors and warnings with section and byte-offset context.
@@ -369,8 +369,10 @@ Every malformed fixture must fail safely and deterministically.
 - [ ] Validate nested offsets and cross-section relationships.
 
 ### Milestone C — Static geometry
-- Decode bones, body parts, submodels, meshes, vertices, normals, and triangle commands.
-- Add cross-reference tests.
+- [x] Decode fixed-size bone records through the bounded ByteReader.
+- [x] Validate bone parent and controller indices.
+- [ ] Decode body parts, submodels, meshes, vertices, normals, and triangle commands.
+- [ ] Add hierarchy-cycle and geometry cross-reference tests.
 
 ### Milestone D — Textures and skins
 - Decode texture descriptors, indexed pixels, palette data, and skin-family mapping.
