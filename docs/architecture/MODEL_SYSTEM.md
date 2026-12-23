@@ -3,7 +3,7 @@
 **Status:** Proposed architecture  
 **Scope:** GoldSrc Studio Model loading, inspection, and runtime representation  
 **Initial format target:** Half-Life GoldSrc Studio Model (.mdl), version 10 (`IDST`)  
-**Implementation status:** ByteReader, HeaderReader, SectionDirectory, bone SectionReader, BoneHierarchyValidator, BodyPartReader, SubModelReader, MeshReader, TriangleCommandReader, VertexReader, NormalReader, GeometryAssembler, and TextureReader source/tests added; full local CMake/CTest execution pending
+**Implementation status:** ByteReader, HeaderReader, SectionDirectory, bone SectionReader, BoneHierarchyValidator, BodyPartReader, SubModelReader, MeshReader, TriangleCommandReader, VertexReader, NormalReader, GeometryAssembler, TextureReader, and TextureDecoder source/tests added; full local CMake/CTest execution pending
 
 ## 1. Purpose
 
@@ -73,6 +73,7 @@ The current implementation is an incremental parser foundation, not a complete M
 10. **VertexReader / NormalReader** — decode per-SubModel bone indices and float32 position/direction vectors with range, bone-index, and finite-value validation.
 11. **GeometryAssembler** — joins parsed mesh command streams with decoded arrays and expands strips/fans into consistently wound CPU triangles.
 12. **TextureReader** — decodes texture descriptors, indexed pixel data, and 256-entry RGB palettes with bounded range validation.
+13. **TextureDecoder** — converts indexed pixels and RGB palettes into RGBA8 CPU buffers, including masked palette-index transparency.
 
 Skin-family and animation records remain future work.
 
