@@ -31,8 +31,8 @@ TextureEditError BrushEngine::paint_stamp(TextureEditBuffer& target,
     try {
         std::vector<Rgba8> next(target.pixels().begin(), target.pixels().end());
         const std::int32_t diameter = settings.diameter;
-        const std::int32_t left = center_x - (diameter - 1) / 2;
-        const std::int32_t top = center_y - (diameter - 1) / 2;
+        const std::int64_t left = static_cast<std::int64_t>(center_x) - (diameter - 1) / 2;
+        const std::int64_t top = static_cast<std::int64_t>(center_y) - (diameter - 1) / 2;
         const double radius = static_cast<double>(diameter) / 2.0;
         const double radius_sq = radius * radius;
         for (std::int32_t by = 0; by < diameter; ++by) {
