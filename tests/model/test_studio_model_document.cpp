@@ -184,8 +184,7 @@ int main()
         std::cerr << "mesh load error " << static_cast<int>(mesh_load_result) << '\n';
         return fail(40);
     }
-    if (
-        || document.body_parts() == nullptr || document.body_parts()->size() != 1
+    if (document.body_parts() == nullptr || document.body_parts()->size() != 1
         || document.sub_models() == nullptr || document.sub_models()->size() != 1
         || document.meshes() == nullptr || document.meshes()->size() != 1
         || document.meshes()->front().skin_reference != 0
