@@ -3,7 +3,7 @@
 **Status:** Proposed architecture  
 **Scope:** GoldSrc Studio Model loading, inspection, and runtime representation  
 **Initial format target:** Half-Life GoldSrc Studio Model (.mdl), version 10 (`IDST`)  
-**Implementation status:** ByteReader, HeaderReader, SectionDirectory, bone SectionReader, BoneHierarchyValidator, BodyPartReader, and SubModelReader source/tests added; full local CMake/CTest execution pending
+**Implementation status:** ByteReader, HeaderReader, SectionDirectory, bone SectionReader, BoneHierarchyValidator, BodyPartReader, SubModelReader, and MeshReader source/tests added; full local CMake/CTest execution pending
 
 ## 1. Purpose
 
@@ -68,8 +68,9 @@ The current implementation is an incremental parser foundation, not a complete M
 5. **BoneHierarchyValidator** — validates parent references, detects cycles, identifies roots, and prepares parent-before-child order.
 6. **BodyPartReader** — decodes body-part descriptors and validates nested SubModel record ranges.
 7. **SubModelReader** — decodes SubModel descriptors and validates mesh, vertex-bone-info, vertex, normal-bone-info, and normal array ranges.
+8. **MeshReader** — decodes mesh descriptors and validates skin references, normal counts, and the start of non-empty triangle command streams.
 
-Mesh records, triangle commands, actual vertex/normal values, textures, skins, and animation records remain future work.
+Triangle commands, actual vertex/normal values, textures, skins, and animation records remain future work.
 
 ## 7. Data Ownership and Lifetime
 
@@ -104,8 +105,8 @@ Use generated fixtures and legally obtained or user-provided model samples. Test
 5. [x] Validate bone parent relationships and hierarchy cycles.
 6. [x] Decode body-part descriptors and validate nested SubModel ranges.
 7. [x] Decode SubModel descriptors and validate mesh, vertex, and normal array ranges.
-8. Decode mesh records and triangle command streams.
-9. Decode geometry values and cross-references.
+8. [x] Decode mesh descriptors and validate basic references.
+9. Decode triangle command streams and geometry values.
 10. Add texture, skin-family, and sequence metadata.
 11. Connect validated model data to a basic Model Viewer.
 
