@@ -21,7 +21,7 @@ jobs:
         with:
           packages: platform-tools
       - name: Install Android SDK and NDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "cmake;3.25.0" "ndk;27.2.12479018"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
