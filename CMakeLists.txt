@@ -22,6 +22,19 @@ target_include_directories(sx_foundation
         ${CMAKE_CURRENT_SOURCE_DIR}/engine
 )
 
+add_library(sx_texture STATIC
+    engine/texture/texture_document.cpp
+    engine/texture/texture_edit_buffer.cpp
+)
+
+target_include_directories(sx_texture
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine
+)
+
+add_executable(test_texture_edit_buffer tests/texture/test_texture_edit_buffer.cpp)
+target_link_libraries(test_texture_edit_buffer PRIVATE sx_texture)
+
 add_executable(test_foundation tests/foundation/test_foundation.cpp)
 target_link_libraries(test_foundation PRIVATE sx_foundation)
 
@@ -91,6 +104,7 @@ add_executable(test_texture_decoder tests/model/test_texture_decoder.cpp)
 target_link_libraries(test_texture_decoder PRIVATE sx_model)
 
 if(BUILD_TESTING)
+    add_test(NAME texture.edit_buffer COMMAND test_texture_edit_buffer)
     add_test(NAME foundation.basic COMMAND test_foundation)
     add_test(NAME foundation.byte_reader COMMAND test_byte_reader)
     add_test(NAME model.studio_header COMMAND test_studio_header)
