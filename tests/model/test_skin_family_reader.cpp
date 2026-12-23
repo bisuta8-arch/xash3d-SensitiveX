@@ -50,7 +50,7 @@ bool rejects_offset_before_header() {
     return !r && r.error==SkinFamilyReadError::InvalidOffset;
 }
 bool accepts_empty_table() {
-    auto h=header(); h.num_skin_refs=0; h.num_skin_families=0; h.skin_index=0;
+    auto h=header(); h.length=244; h.num_skin_refs=0; h.num_skin_families=0; h.skin_index=0;
     const std::array<std::byte,244> b{};
     const auto r=read_studio_skin_families_v10(b,h);
     return r && r.texture_indices.empty() && r.family(0).empty();
