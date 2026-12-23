@@ -98,19 +98,19 @@ std::vector<std::byte> make_one_mesh_mdl()
         write_i32(bytes, at, static_cast<std::int32_t>(std::bit_cast<std::uint32_t>(value)));
     };
     for (std::size_t i = 0; i < 3; ++i) bytes[vertex_info_offset + i] = std::byte{0};
-    write_f32(bytes, vertex_data_offset, 0.0f);
-    write_f32(bytes, vertex_data_offset + 4, 0.0f);
-    write_f32(bytes, vertex_data_offset + 8, 0.0f);
-    write_f32(bytes, vertex_data_offset + 12, 1.0f);
-    write_f32(bytes, vertex_data_offset + 16, 0.0f);
-    write_f32(bytes, vertex_data_offset + 20, 0.0f);
-    write_f32(bytes, vertex_data_offset + 24, 0.0f);
-    write_f32(bytes, vertex_data_offset + 28, 1.0f);
-    write_f32(bytes, vertex_data_offset + 32, 0.0f);
+    write_f32(vertex_data_offset, 0.0f);
+    write_f32(vertex_data_offset + 4, 0.0f);
+    write_f32(vertex_data_offset + 8, 0.0f);
+    write_f32(vertex_data_offset + 12, 1.0f);
+    write_f32(vertex_data_offset + 16, 0.0f);
+    write_f32(vertex_data_offset + 20, 0.0f);
+    write_f32(vertex_data_offset + 24, 0.0f);
+    write_f32(vertex_data_offset + 28, 1.0f);
+    write_f32(vertex_data_offset + 32, 0.0f);
     bytes[normal_info_offset] = std::byte{0};
-    write_f32(bytes, normal_data_offset, 0.0f);
-    write_f32(bytes, normal_data_offset + 4, 0.0f);
-    write_f32(bytes, normal_data_offset + 8, 1.0f);
+    write_f32(normal_data_offset, 0.0f);
+    write_f32(normal_data_offset + 4, 0.0f);
+    write_f32(normal_data_offset + 8, 1.0f);
 
     write_i16(bytes, command_offset, 3);
     for (std::int16_t i = 0; i < 3; ++i) {
