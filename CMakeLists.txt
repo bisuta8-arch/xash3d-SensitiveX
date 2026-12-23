@@ -82,7 +82,6 @@ add_library(sx_palette STATIC
     engine/palette/palette_manager.cpp
     engine/palette/studio_texture_palette_adapter.cpp
     engine/palette/studio_texture_palette_session.cpp
-    engine/model/studio_model_document.cpp
 )
 
 target_include_directories(sx_palette
@@ -91,6 +90,17 @@ target_include_directories(sx_palette
 )
 
 target_link_libraries(sx_palette PUBLIC sx_model)
+
+add_library(sx_document STATIC
+    engine/model/studio_model_document.cpp
+)
+
+target_include_directories(sx_document
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine
+)
+
+target_link_libraries(sx_document PUBLIC sx_palette)
 
 add_executable(test_palette_manager tests/palette/test_palette_manager.cpp)
 target_link_libraries(test_palette_manager PRIVATE sx_palette)
@@ -145,7 +155,7 @@ add_executable(test_texture_decoder tests/model/test_texture_decoder.cpp)
 target_link_libraries(test_texture_decoder PRIVATE sx_model)
 
 add_executable(test_studio_model_document tests/model/test_studio_model_document.cpp)
-target_link_libraries(test_studio_model_document PRIVATE sx_palette)
+target_link_libraries(test_studio_model_document PRIVATE sx_document)
 
 if(BUILD_TESTING)
     add_test(NAME texture.edit_buffer COMMAND test_texture_edit_buffer)
