@@ -32,9 +32,9 @@ std::vector<std::byte> make_one_texture_mdl()
     write_i32(bytes, 72, static_cast<std::int32_t>(file_size));
 
     // num_textures, texture_index and texture_data_index in the v10 header.
-    write_i32(bytes, 180, 1);
-    write_i32(bytes, 184, static_cast<std::int32_t>(header_size));
-    write_i32(bytes, 188, static_cast<std::int32_t>(pixel_offset));
+    write_i32(bytes, 184, 1);
+    write_i32(bytes, 188, static_cast<std::int32_t>(header_size));
+    write_i32(bytes, 192, static_cast<std::int32_t>(pixel_offset));
 
     bytes[header_size] = std::byte{'T'};
     write_i32(bytes, header_size + 64, 0); // flags
@@ -75,16 +75,23 @@ int main()
     if (!document.palette_session()->reset_palette(0) || document.is_dirty())
         return 6;
 
-    // A failed load must not discard the already loaded document.
+    // A truncated header must not discard the already loaded document.
     const std::array<std::byte, 3> invalid{};
     if (document.load(invalid) != sx::model::StudioModelDocumentError::HeaderReadFailed
         || !document.is_loaded() || document.textures()->size() != 1)
         return 7;
 
+    // A valid header with a malformed texture descriptor also preserves the old state.
+    auto malformed = mdl;
+    write_i32(malformed, 244 + 68, 0);
+    if (document.load(malformed) != sx::model::StudioModelDocumentError::TextureReadFailed
+        || !document.is_loaded() || document.textures()->size() != 1 || document.is_dirty())
+        return 8;
+
     document.close();
     if (document.is_loaded() || document.is_dirty()
         || !document.source_file_bytes().empty())
-        return 8;
+        return 9;
 
     return 0;
 }
