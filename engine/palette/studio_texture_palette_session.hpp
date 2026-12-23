@@ -16,6 +16,10 @@ class StudioTexturePaletteSession
 {
 public:
     StudioTexturePaletteSession() = default;
+    StudioTexturePaletteSession(const StudioTexturePaletteSession&) = delete;
+    StudioTexturePaletteSession& operator=(const StudioTexturePaletteSession&) = delete;
+    StudioTexturePaletteSession(StudioTexturePaletteSession&&) = delete;
+    StudioTexturePaletteSession& operator=(StudioTexturePaletteSession&&) = delete;
 
     // Builds a new binding transactionally. On failure, the previous binding is preserved.
     [[nodiscard]] bool bind(std::vector<sx::model::StudioTextureV10>& textures);
