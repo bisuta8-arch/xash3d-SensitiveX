@@ -219,10 +219,10 @@ Upstream changes will not be merged automatically. SensitiveX-specific architect
 
 ## Current Priorities
 
-1. Build the CMake project and run the Foundation, ByteReader, HeaderReader, and SectionDirectory tests on supported desktop toolchains.
-2. Decode the first static model records (bones, body parts, and submodels) with fixture-based tests.
+1. Build the CMake project and run the Foundation, ByteReader, HeaderReader, SectionDirectory, and SectionReader tests on supported desktop toolchains.
+2. Decode body parts, submodels, meshes, vertices, normals, and triangle commands with fixture-based tests.
 3. Validate nested offsets and cross-references.
-4. Expand geometry, texture, skin, and animation parsing before starting the Model Viewer.
+4. Expand texture, skin, and animation parsing before starting the Model Viewer.
 
 ## License
 
