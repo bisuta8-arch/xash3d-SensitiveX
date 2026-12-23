@@ -32,9 +32,9 @@ std::vector<std::byte> make_one_texture_mdl()
     write_i32(bytes, 72, static_cast<std::int32_t>(file_size));
 
     // num_textures, texture_index and texture_data_index in the v10 header.
-    write_i32(bytes, 184, 1);
-    write_i32(bytes, 188, static_cast<std::int32_t>(header_size));
-    write_i32(bytes, 192, static_cast<std::int32_t>(pixel_offset));
+    write_i32(bytes, 180, 1);
+    write_i32(bytes, 184, static_cast<std::int32_t>(header_size));
+    write_i32(bytes, 188, static_cast<std::int32_t>(pixel_offset));
 
     bytes[header_size] = std::byte{'T'};
     write_i32(bytes, header_size + 64, 0); // flags
