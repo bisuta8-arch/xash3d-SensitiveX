@@ -2,6 +2,9 @@
 
 #include "model/skin_family_reader.hpp"
 #include "model/skin_family_selection.hpp"
+#include "model/studio_body_part.hpp"
+#include "model/studio_mesh.hpp"
+#include "model/studio_sub_model.hpp"
 #include "model/studio_header.hpp"
 #include "model/studio_texture.hpp"
 
@@ -27,6 +30,9 @@ enum class StudioModelDocumentError : std::uint8_t
     SectionDirectoryFailed,
     TextureReadFailed,
     SkinFamilyReadFailed,
+    BodyPartReadFailed,
+    SubModelReadFailed,
+    MeshReadFailed,
     AllocationFailure,
     PaletteBindingFailed
 };
@@ -54,10 +60,15 @@ public:
     [[nodiscard]] const StudioHeaderV10* header() const noexcept;
     [[nodiscard]] const std::vector<StudioTextureV10>* textures() const noexcept;
     [[nodiscard]] const SkinFamilyReadResult* skin_families() const noexcept;
+    [[nodiscard]] const std::vector<StudioBodyPartV10>* body_parts() const noexcept;
+    [[nodiscard]] const std::vector<StudioSubModelV10>* sub_models() const noexcept;
+    [[nodiscard]] const std::vector<StudioMeshV10>* meshes() const noexcept;
     [[nodiscard]] bool select_skin_family(std::size_t family_index) noexcept;
     [[nodiscard]] std::size_t selected_skin_family() const noexcept;
     [[nodiscard]] std::optional<std::uint16_t> texture_slot_for_skin_reference(
         std::size_t skin_reference) const noexcept;
+    [[nodiscard]] std::optional<std::uint16_t> texture_slot_for_mesh(
+        std::size_t mesh_index) const noexcept;
     [[nodiscard]] std::span<const std::byte> source_file_bytes() const noexcept;
     [[nodiscard]] sx::palette::StudioTexturePaletteSession* palette_session() noexcept;
 
