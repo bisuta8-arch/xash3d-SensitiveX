@@ -3,6 +3,7 @@
 
 #include <array>
 #include <bit>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <iostream>
@@ -191,6 +192,16 @@ int main()
         || model_bounds->maximum.x != 1.0f || model_bounds->maximum.y != 1.0f
         || model_bounds->maximum.z != 0.0f)
         return fail(41);
+
+    const auto frame = document.frame_parameters();
+    if (!frame || std::abs(frame->target.x - 0.5f) > 0.0001f
+        || std::abs(frame->target.y - 0.5f) > 0.0001f
+        || std::abs(frame->target.z) > 0.0001f
+        || std::abs(frame->radius - 0.70710678f) > 0.0001f
+        || !std::isfinite(frame->camera_distance) || frame->camera_distance <= frame->radius
+        || document.frame_parameters(0.0f).has_value()
+        || document.frame_parameters(45.0f, 0.5f).has_value())
+        return fail(42);
 
     if (document.body_parts() == nullptr || document.body_parts()->size() != 1
         || document.sub_models() == nullptr || document.sub_models()->size() != 1
