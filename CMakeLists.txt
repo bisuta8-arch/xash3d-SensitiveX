@@ -68,7 +68,6 @@ add_library(sx_model STATIC
     engine/model/geometry_assembler.cpp
     engine/model/texture_reader.cpp
     engine/model/texture_decoder.cpp
-    engine/model/studio_model_document.cpp
 )
 
 target_include_directories(sx_model
@@ -83,6 +82,7 @@ add_library(sx_palette STATIC
     engine/palette/palette_manager.cpp
     engine/palette/studio_texture_palette_adapter.cpp
     engine/palette/studio_texture_palette_session.cpp
+    engine/model/studio_model_document.cpp
 )
 
 target_include_directories(sx_palette
