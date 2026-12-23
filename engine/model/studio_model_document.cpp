@@ -17,6 +17,7 @@ struct StudioModelDocument::State
     StudioHeaderV10 header{};
     std::vector<StudioTextureV10> textures;
     SkinFamilyReadResult skin_families;
+    SkinFamilySelection skin_family_selection;
     sx::palette::StudioTexturePaletteSession palette_session;
 };
 
@@ -112,6 +113,26 @@ const std::vector<StudioTextureV10>* StudioModelDocument::textures() const noexc
 const SkinFamilyReadResult* StudioModelDocument::skin_families() const noexcept
 {
     return state_ ? &state_->skin_families : nullptr;
+}
+
+bool StudioModelDocument::select_skin_family(std::size_t family_index) noexcept
+{
+    return state_ && state_->skin_family_selection.select(
+        state_->skin_families, family_index);
+}
+
+std::size_t StudioModelDocument::selected_skin_family() const noexcept
+{
+    return state_ ? state_->skin_family_selection.selected_family() : 0;
+}
+
+std::optional<std::uint16_t> StudioModelDocument::texture_slot_for_skin_reference(
+    std::size_t skin_reference) const noexcept
+{
+    if (!state_)
+        return std::nullopt;
+    return state_->skin_family_selection.texture_slot(
+        state_->skin_families, skin_reference);
 }
 
 std::span<const std::byte> StudioModelDocument::source_file_bytes() const noexcept
