@@ -206,27 +206,32 @@ The initial Foundation layer will not implement:
 
 These may be designed as separate systems when justified by concrete requirements.
 
-## 10. Decisions to Confirm Before Implementation
+## 10. Confirmed Project Decisions
 
-The following must be verified against the selected Xash3D FWGS baseline and the SensitiveX build setup:
+The project has selected the following implementation baseline:
 
-1. Primary implementation language and supported language standard.
-2. Existing type, logging, assertion, and memory facilities that can be reused or adapted.
-3. Build-system conventions and supported compiler configurations.
-4. Whether Foundation is introduced incrementally alongside existing engine code or becomes a replacement boundary over time.
-5. Exact public-header and source-directory locations.
+- **Primary language:** C++20 for new SensitiveX modules.
+- **Build system:** Waf.
+- **Initial target platforms:** Windows, Linux, and Android.
+- **Initial format consumer:** GoldSrc Studio Model v10 (`IDST`).
+
+These decisions establish the direction, but do not imply that the compiler configuration, Waf scripts, platform toolchains, or source modules have already been added. The first build-system milestone must verify C++20 support on each selected compiler and target.
+
+Existing Xash3D FWGS C and C++ code must retain its own verified language requirements. Selecting C++20 for new SensitiveX modules does not mean forcing the entire upstream engine to C++20.
 
 No existing upstream facility should be replaced merely for naming consistency. Compatibility and a small migration surface take priority.
 
 ## 11. Implementation Milestones
 
-1. Verify the source baseline, language, and build conventions.
-2. Finalize public naming and component boundaries.
-3. Implement Types and the smallest useful Log interface.
-4. Add Assert and Error with tests.
-5. Add only the Memory utilities required by real call sites.
-6. Integrate Foundation into one higher-level subsystem and validate on desktop.
-7. Validate platform adapters and Android compatibility as the Platform layer is introduced.
+1. Record the C++20 and Waf decisions in the project implementation plan.
+2. Establish a minimal Waf configuration for a standalone SensitiveX library and tests, without importing the full engine.
+3. Verify C++20 compiler support and warning configurations on the first desktop toolchain.
+4. Finalize public naming and component boundaries.
+5. Implement Types and the smallest useful Log interface.
+6. Add Assert and Error with tests.
+7. Add only the Memory utilities required by real call sites.
+8. Integrate Foundation into the Binary Reader and validate on desktop.
+9. Validate platform adapters and Android compatibility as the Platform layer is introduced.
 
 **Foundation completion criterion:** Higher-level SensitiveX systems can use a documented, tested set of common interfaces without depending on platform-specific implementation details.
 
