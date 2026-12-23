@@ -40,7 +40,8 @@ CMake is the single approved build system for new SensitiveX modules. Waf is not
 | SectionReader | GoldSrc bone record decoding | Source and tests added |
 | BoneHierarchyValidator | Parent validation, cycle detection, root and traversal order | Source and tests added |
 | BodyPartReader | Body-part descriptors and nested SubModel range validation | Source and tests added |
-| SubModelReader | Submodel descriptors and geometry ranges | Planned |
+| SubModelReader | Submodel descriptors and mesh/vertex/normal range validation | Source and tests added |
+| MeshReader | Mesh descriptors and triangle command ranges | Planned |
 | Texture reader | Texture descriptors and pixel/palette data | Planned |
 | Sequence reader | Sequence and animation data | Planned |
 
@@ -53,8 +54,8 @@ SensitiveX follows an independent architecture with selective Xash3D FWGS integr
 ## Development Priorities
 
 1. Build the current CMake project and run all registered tests.
-2. Decode GoldSrc submodel descriptors and nested geometry arrays.
-3. Validate mesh, vertex, normal, and group offsets and cross-references.
+2. Decode mesh descriptors and triangle command streams.
+3. Decode vertex and normal data and validate their references.
 4. Continue with texture, skin, and animation data.
 5. Connect validated model data to the Model Viewer.
 
