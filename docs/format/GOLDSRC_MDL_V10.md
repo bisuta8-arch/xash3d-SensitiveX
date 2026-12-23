@@ -1,7 +1,7 @@
 # GoldSrc Studio Model v10 — Binary Format Specification
 
 **Project:** SensitiveX  
-**Status:** HeaderReader initial implementation added; build/test execution pending  
+**Status:** HeaderReader and top-level SectionDirectory initial implementations added; build/test execution pending  
 **Initial target:** GoldSrc Studio Model, version 10  
 **Extension:** `.mdl`  
 **Primary identifier:** `IDST`  
@@ -317,7 +317,7 @@ Recommended independent implementation stages:
 
 1. **ByteReader** — bounded little-endian reads for fixed-width integers and floats. Initial C++20 implementation and tests have been added; local build/test execution remains pending.
 2. **HeaderReader** — initial field-by-field decoder for the 244-byte v10 main header is implemented in `engine/model/studio_header.cpp`; it checks `IDST`, version 10, declared length, non-negative counts, and basic top-level offsets.
-3. **HeaderValidator / SectionDirectory** — next implementation stage: validate complete count × record-size ranges with checked arithmetic and format-specific limits.
+3. **SectionDirectory** — implemented initial top-level fixed-record range validation with checked arithmetic; nested structures and format-specific semantic limits remain future work.
 4. **SectionReader** — decode each validated record family.
 5. **CrossReferenceValidator** — validate indices and relationships between sections.
 6. **ModelBuilder** — produce SensitiveX-owned internal data.
@@ -363,9 +363,10 @@ Every malformed fixture must fail safely and deterministically.
 - [ ] Run the CMake build and CTest suite on a local supported toolchain.
 
 ### Milestone B — Section directory
-- Validate top-level count/offset pairs.
-- Add checked arithmetic helpers.
-- Build a validated section directory without decoding full model content.
+- [x] Validate complete top-level fixed-record count/offset ranges.
+- [x] Add checked multiplication and subtraction-based range validation.
+- [x] Build a fixed-capacity section directory without decoding full model content.
+- [ ] Validate nested offsets and cross-section relationships.
 
 ### Milestone C — Static geometry
 - Decode bones, body parts, submodels, meshes, vertices, normals, and triangle commands.
