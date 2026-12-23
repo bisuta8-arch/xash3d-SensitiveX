@@ -69,6 +69,7 @@ add_library(sx_model STATIC
     engine/model/texture_reader.cpp
     engine/model/texture_decoder.cpp
     engine/model/skin_family_reader.cpp
+    engine/model/skin_family_selection.cpp
 )
 
 target_include_directories(sx_model
@@ -158,6 +159,9 @@ target_link_libraries(test_texture_decoder PRIVATE sx_model)
 add_executable(test_skin_family_reader tests/model/test_skin_family_reader.cpp)
 target_link_libraries(test_skin_family_reader PRIVATE sx_model)
 
+add_executable(test_skin_family_selection tests/model/test_skin_family_selection.cpp)
+target_link_libraries(test_skin_family_selection PRIVATE sx_model)
+
 add_executable(test_studio_model_document tests/model/test_studio_model_document.cpp)
 target_link_libraries(test_studio_model_document PRIVATE sx_document)
 
@@ -182,6 +186,7 @@ if(BUILD_TESTING)
     add_test(NAME model.texture_reader COMMAND test_texture_reader)
     add_test(NAME model.texture_decoder COMMAND test_texture_decoder)
     add_test(NAME model.skin_family_reader COMMAND test_skin_family_reader)
+    add_test(NAME model.skin_family_selection COMMAND test_skin_family_selection)
     add_test(NAME model.studio_model_document COMMAND test_studio_model_document)
     add_test(NAME palette.manager COMMAND test_palette_manager)
     add_test(NAME palette.studio_texture_adapter COMMAND test_studio_texture_palette_adapter)
