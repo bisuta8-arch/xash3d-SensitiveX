@@ -15,6 +15,8 @@ struct StudioRenderVertexV10 {
     std::uint8_t normal_bone_index{};
     std::int16_t s{};
     std::int16_t t{};
+    float u{};
+    float v{};
 };
 struct StudioTriangleV10 {
     std::array<StudioRenderVertexV10, 3> vertices{};
