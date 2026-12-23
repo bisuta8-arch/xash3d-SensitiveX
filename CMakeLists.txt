@@ -41,6 +41,7 @@ add_library(sx_model STATIC
     engine/model/normal_reader.cpp
     engine/model/geometry_assembler.cpp
     engine/model/texture_reader.cpp
+    engine/model/texture_decoder.cpp
 )
 
 target_include_directories(sx_model
@@ -86,6 +87,9 @@ target_link_libraries(test_geometry_assembler PRIVATE sx_model)
 add_executable(test_texture_reader tests/model/test_texture_reader.cpp)
 target_link_libraries(test_texture_reader PRIVATE sx_model)
 
+add_executable(test_texture_decoder tests/model/test_texture_decoder.cpp)
+target_link_libraries(test_texture_decoder PRIVATE sx_model)
+
 if(BUILD_TESTING)
     add_test(NAME foundation.basic COMMAND test_foundation)
     add_test(NAME foundation.byte_reader COMMAND test_byte_reader)
@@ -101,4 +105,5 @@ if(BUILD_TESTING)
     add_test(NAME model.normal_reader COMMAND test_normal_reader)
     add_test(NAME model.geometry_assembler COMMAND test_geometry_assembler)
     add_test(NAME model.texture_reader COMMAND test_texture_reader)
+    add_test(NAME model.texture_decoder COMMAND test_texture_decoder)
 endif()
