@@ -117,9 +117,10 @@ bool rejects_short_input() {
 }
 
 bool accepts_no_submodels() {
+    const std::array<std::byte, 244> empty_file{};
     const std::array<StudioBodyPartV10, 1> parts{};
     const auto result = read_studio_sub_models_v10(
-        std::span<const std::byte>{}, 244, parts);
+        empty_file, 244, parts);
     return result && result.sub_models.empty();
 }
 
