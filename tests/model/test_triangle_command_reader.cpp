@@ -90,7 +90,7 @@ bool rejects_missing_terminator() {
     const auto result = read_studio_triangle_commands_v10(
         bytes, static_cast<std::int32_t>(bytes.size()),
         static_cast<std::int32_t>(kStreamOffset), 1, 3, 3);
-    return !result && result.error == TriangleCommandReadError::TruncatedCommand;
+    return !result && result.error == TriangleCommandReadError::MissingTerminator;
 }
 
 bool rejects_group_with_too_few_vertices() {
