@@ -3,7 +3,7 @@
 **Status:** Proposed architecture  
 **Scope:** GoldSrc Studio Model loading, inspection, and runtime representation  
 **Initial format target:** Half-Life GoldSrc Studio Model (.mdl), version 10 (`IDST`)  
-**Implementation status:** ByteReader, HeaderReader, SectionDirectory, bone SectionReader, BoneHierarchyValidator, BodyPartReader, SubModelReader, MeshReader, TriangleCommandReader, VertexReader, and NormalReader source/tests added; full local CMake/CTest execution pending
+**Implementation status:** ByteReader, HeaderReader, SectionDirectory, bone SectionReader, BoneHierarchyValidator, BodyPartReader, SubModelReader, MeshReader, TriangleCommandReader, VertexReader, NormalReader, and GeometryAssembler source/tests added; full local CMake/CTest execution pending
 
 ## 1. Purpose
 
@@ -71,8 +71,9 @@ The current implementation is an incremental parser foundation, not a complete M
 8. **MeshReader** — decodes mesh descriptors and validates skin references, normal counts, and the start of non-empty triangle command streams.
 9. **TriangleCommandReader** — decodes signed strip/fan groups, validates vertex/normal indices, requires the zero terminator, and checks the derived triangle count.
 10. **VertexReader / NormalReader** — decode per-SubModel bone indices and float32 position/direction vectors with range, bone-index, and finite-value validation.
+11. **GeometryAssembler** — joins parsed mesh command streams with decoded arrays and expands strips/fans into consistently wound CPU triangles.
 
-Unified geometry assembly, textures, skins, and animation records remain future work.
+Texture, skin, and animation records remain future work.
 
 ## 7. Data Ownership and Lifetime
 
@@ -110,7 +111,7 @@ Use generated fixtures and legally obtained or user-provided model samples. Test
 8. [x] Decode mesh descriptors and validate basic references.
 9. [x] Decode triangle strip/fan command streams and validate their indices/counts.
 10. [x] Decode vertex and normal values with bone-index validation.
-11. Assemble normalized geometry from mesh commands and decoded arrays.
+11. [x] Assemble mesh commands and decoded arrays into CPU triangle geometry.
 12. Add texture, skin-family, and sequence metadata.
 13. Connect validated model data to a basic Model Viewer.
 
