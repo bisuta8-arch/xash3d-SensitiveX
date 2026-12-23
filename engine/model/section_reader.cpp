@@ -9,7 +9,10 @@ StudioBoneReadResult read_studio_bones_v10(
  const SectionDirectory& directory)
 {
  StudioBoneReadResult result{};
- if (!directory) { result.error=SectionReadError::InvalidDirectory; return result; }
+ if (!directory || directory.section_count > directory.sections.size()
+  || header.num_bones < 0 || header.num_bone_controllers < 0) {
+  result.error=SectionReadError::InvalidDirectory; return result;
+ }
  if (header.length < static_cast<std::int32_t>(kStudioHeaderV10Size)
   || static_cast<std::size_t>(header.length) > file_data.size()) {
   result.error=SectionReadError::FileTooSmall; return result;
@@ -24,6 +27,7 @@ StudioBoneReadResult read_studio_bones_v10(
  }
  if (bone_range==nullptr) { result.error=SectionReadError::MissingBoneSection; return result; }
  if (bone_range->count!=static_cast<std::uint64_t>(header.num_bones)
+  || bone_range->count > UINT64_MAX/kStudioBoneV10Size
   || bone_range->size!=bone_range->count*kStudioBoneV10Size
   || bone_range->offset>file_data.size()
   || bone_range->size>file_data.size()-static_cast<std::size_t>(bone_range->offset)) {
