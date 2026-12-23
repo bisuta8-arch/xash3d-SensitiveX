@@ -39,6 +39,7 @@ add_library(sx_model STATIC
     engine/model/triangle_command_reader.cpp
     engine/model/vertex_reader.cpp
     engine/model/normal_reader.cpp
+    engine/model/geometry_assembler.cpp
 )
 
 target_include_directories(sx_model
@@ -78,6 +79,9 @@ target_link_libraries(test_vertex_reader PRIVATE sx_model)
 add_executable(test_normal_reader tests/model/test_normal_reader.cpp)
 target_link_libraries(test_normal_reader PRIVATE sx_model)
 
+add_executable(test_geometry_assembler tests/model/test_geometry_assembler.cpp)
+target_link_libraries(test_geometry_assembler PRIVATE sx_model)
+
 if(BUILD_TESTING)
     add_test(NAME foundation.basic COMMAND test_foundation)
     add_test(NAME foundation.byte_reader COMMAND test_byte_reader)
@@ -91,4 +95,5 @@ if(BUILD_TESTING)
     add_test(NAME model.triangle_command_reader COMMAND test_triangle_command_reader)
     add_test(NAME model.vertex_reader COMMAND test_vertex_reader)
     add_test(NAME model.normal_reader COMMAND test_normal_reader)
+    add_test(NAME model.geometry_assembler COMMAND test_geometry_assembler)
 endif()
