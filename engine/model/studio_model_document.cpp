@@ -1,0 +1,113 @@
+#include "model/studio_model_document.hpp"
+
+#include "model/section_directory.hpp"
+#include "model/texture_reader.hpp"
+#include "palette/studio_texture_palette_session.hpp"
+
+#include <new>
+#include <stdexcept>
+#include <utility>
+
+namespace sx::model
+{
+
+struct StudioModelDocument::State
+{
+    std::vector<std::byte> source_bytes;
+    StudioHeaderV10 header{};
+    std::vector<StudioTextureV10> textures;
+    sx::palette::StudioTexturePaletteSession palette_session;
+};
+
+StudioModelDocument::StudioModelDocument() = default;
+StudioModelDocument::~StudioModelDocument() = default;
+
+StudioModelDocumentError StudioModelDocument::load(
+    std::span<const std::byte> file_data)
+{
+    try
+    {
+        auto next = std::make_unique<State>();
+        next->source_bytes.assign(file_data.begin(), file_data.end());
+
+        const auto header_result = read_studio_header_v10(next->source_bytes);
+        if (!header_result)
+            return StudioModelDocumentError::HeaderReadFailed;
+
+        next->header = header_result.header;
+
+        const auto directory = build_section_directory(next->header);
+        if (!directory)
+            return StudioModelDocumentError::SectionDirectoryFailed;
+
+        auto texture_result = read_studio_textures_v10(
+            next->source_bytes,
+            next->header.length,
+            next->header,
+            directory);
+        if (!texture_result)
+            return StudioModelDocumentError::TextureReadFailed;
+
+        next->textures = std::move(texture_result.textures);
+        if (!next->palette_session.bind(next->textures))
+            return StudioModelDocumentError::PaletteBindingFailed;
+
+        state_ = std::move(next);
+        return StudioModelDocumentError::None;
+    }
+    catch (const std::bad_alloc&)
+    {
+        return StudioModelDocumentError::AllocationFailure;
+    }
+    catch (const std::length_error&)
+    {
+        return StudioModelDocumentError::AllocationFailure;
+    }
+}
+
+void StudioModelDocument::close() noexcept
+{
+    state_.reset();
+}
+
+bool StudioModelDocument::is_loaded() const noexcept
+{
+    return state_ != nullptr;
+}
+
+bool StudioModelDocument::is_dirty() const noexcept
+{
+    if (!state_)
+        return false;
+
+    for (std::size_t i = 0; i < state_->textures.size(); ++i)
+    {
+        if (state_->palette_session.is_modified(i))
+            return true;
+    }
+    return false;
+}
+
+const StudioHeaderV10* StudioModelDocument::header() const noexcept
+{
+    return state_ ? &state_->header : nullptr;
+}
+
+const std::vector<StudioTextureV10>* StudioModelDocument::textures() const noexcept
+{
+    return state_ ? &state_->textures : nullptr;
+}
+
+std::span<const std::byte> StudioModelDocument::source_file_bytes() const noexcept
+{
+    return state_ ? std::span<const std::byte>{state_->source_bytes}
+                  : std::span<const std::byte>{};
+}
+
+sx::palette::StudioTexturePaletteSession*
+StudioModelDocument::palette_session() noexcept
+{
+    return state_ ? &state_->palette_session : nullptr;
+}
+
+} // namespace sx::model
