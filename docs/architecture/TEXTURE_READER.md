@@ -20,7 +20,7 @@ For the classic indexed texture payload:
 1. width × height bytes of palette indices;
 2. 256 RGB palette entries (768 bytes).
 
-The reader preserves palette bytes in RGB order and leaves pixel indices unchanged. It does not yet convert pixels to RGBA or apply render-specific masked transparency rules.
+The reader preserves palette bytes in RGB order and leaves pixel indices unchanged. TextureDecoder performs RGBA conversion and masked-pixel alpha handling in a separate stage.
 
 ## Validation
 
@@ -37,7 +37,5 @@ read_studio_textures_v10(file_data, declared_file_length, header, directory)
 
 ## Deferred work
 
-- Convert indexed pixels to RGBA.
-- Implement GoldSrc masked texture transparency behavior.
 - Add texture preview and editing buffers.
 - Add texture replacement/export while preserving original model data.
