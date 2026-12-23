@@ -1,12 +1,14 @@
 #pragma once
 
 #include "model/skin_family_reader.hpp"
+#include "model/skin_family_selection.hpp"
 #include "model/studio_header.hpp"
 #include "model/studio_texture.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -52,6 +54,10 @@ public:
     [[nodiscard]] const StudioHeaderV10* header() const noexcept;
     [[nodiscard]] const std::vector<StudioTextureV10>* textures() const noexcept;
     [[nodiscard]] const SkinFamilyReadResult* skin_families() const noexcept;
+    [[nodiscard]] bool select_skin_family(std::size_t family_index) noexcept;
+    [[nodiscard]] std::size_t selected_skin_family() const noexcept;
+    [[nodiscard]] std::optional<std::uint16_t> texture_slot_for_skin_reference(
+        std::size_t skin_reference) const noexcept;
     [[nodiscard]] std::span<const std::byte> source_file_bytes() const noexcept;
     [[nodiscard]] sx::palette::StudioTexturePaletteSession* palette_session() noexcept;
 
