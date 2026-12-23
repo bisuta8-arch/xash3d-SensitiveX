@@ -72,6 +72,7 @@ std::vector<std::byte> make_one_mesh_mdl()
     bytes.resize(file_size);
     write_i32(bytes, 72, static_cast<std::int32_t>(file_size));
     write_i32(bytes, 140, 1); // one bone
+    write_i32(bytes, 144, 244); // bone section offset required by the header
     write_i32(bytes, 204, 1);
     write_i32(bytes, 208, static_cast<std::int32_t>(body_part_offset));
 
