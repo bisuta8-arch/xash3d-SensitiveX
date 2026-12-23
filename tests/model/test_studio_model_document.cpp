@@ -88,10 +88,32 @@ int main()
         || !document.is_loaded() || document.textures()->size() != 1 || document.is_dirty())
         return 8;
 
+    // A texture whose pixel data starts inside the header is rejected.
+    auto bad_data_offset = mdl;
+    write_i32(bad_data_offset, 244 + 76, 100);
+    if (document.load(bad_data_offset) != sx::model::StudioModelDocumentError::TextureReadFailed
+        || !document.is_loaded() || document.textures()->size() != 1)
+        return 9;
+
+    // A valid zero-texture model is accepted and replaces the previous document.
+    const auto empty_mdl = make_zero_texture_mdl();
+    if (document.load(empty_mdl) != sx::model::StudioModelDocumentError::None
+        || !document.is_loaded() || document.is_dirty()
+        || document.header()->num_textures != 0
+        || document.textures()->empty()
+        || document.source_file_bytes().size() != empty_mdl.size())
+        return 10;
+
+    // Loading another valid document replaces the empty document cleanly.
+    if (document.load(mdl) != sx::model::StudioModelDocumentError::None
+        || !document.is_loaded() || document.textures()->size() != 1
+        || document.is_dirty())
+        return 11;
+
     document.close();
     if (document.is_loaded() || document.is_dirty()
         || !document.source_file_bytes().empty())
-        return 9;
+        return 12;
 
     return 0;
 }
