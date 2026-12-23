@@ -32,8 +32,6 @@ CMake is the single approved build system for new SensitiveX modules. Waf is not
 
 ## Current Model System Progress
 
-The model parser is being developed in small, independently testable stages:
-
 | Component | Responsibility | Status |
 |---|---|---|
 | ByteReader | Bounded little-endian binary reads | Source and tests added |
@@ -41,7 +39,8 @@ The model parser is being developed in small, independently testable stages:
 | SectionDirectory | Top-level section range validation | Source and tests added |
 | SectionReader | GoldSrc bone record decoding | Source and tests added |
 | BoneHierarchyValidator | Parent validation, cycle detection, root and traversal order | Source and tests added |
-| BodyPart/SubModel readers | Nested model structure decoding | Planned |
+| BodyPartReader | Body-part descriptors and nested SubModel range validation | Source and tests added |
+| SubModelReader | Submodel descriptors and geometry ranges | Planned |
 | Texture reader | Texture descriptors and pixel/palette data | Planned |
 | Sequence reader | Sequence and animation data | Planned |
 
@@ -54,9 +53,9 @@ SensitiveX follows an independent architecture with selective Xash3D FWGS integr
 ## Development Priorities
 
 1. Build the current CMake project and run all registered tests.
-2. Decode GoldSrc body parts and nested submodel arrays.
-3. Validate nested offsets and cross-references.
-4. Continue with mesh, vertex, normal, texture, skin, and animation data.
+2. Decode GoldSrc submodel descriptors and nested geometry arrays.
+3. Validate mesh, vertex, normal, and group offsets and cross-references.
+4. Continue with texture, skin, and animation data.
 5. Connect validated model data to the Model Viewer.
 
 ## Repository Structure
