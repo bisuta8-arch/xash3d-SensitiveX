@@ -45,6 +45,20 @@ std::vector<std::byte> make_one_texture_mdl()
     return bytes;
 }
 
+std::vector<std::byte> make_zero_texture_mdl()
+{
+    constexpr std::size_t file_size = 244;
+    std::vector<std::byte> bytes(file_size);
+    bytes[0] = std::byte{'I'};
+    bytes[1] = std::byte{'D'};
+    bytes[2] = std::byte{'S'};
+    bytes[3] = std::byte{'T'};
+    write_i32(bytes, 4, 10);
+    write_i32(bytes, 72, static_cast<std::int32_t>(file_size));
+    // All section counts and offsets remain zero.
+    return bytes;
+}
+
 } // namespace
 
 int main()
