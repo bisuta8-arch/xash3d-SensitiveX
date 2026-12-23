@@ -79,5 +79,8 @@ bool dispatches_bmp_by_signature() {
 }
 
 int main() {
-    return bmp_round_trip_24_and_32_bit()\n        && handles_row_padding_and_top_down_images()\n        && rejects_invalid_header_and_pixel_offset()\n        && dispatches_bmp_by_signature() ? 0 : 1;
+    return bmp_round_trip_24_and_32_bit()
+        && handles_row_padding_and_top_down_images()
+        && rejects_invalid_header_and_pixel_offset()
+        && dispatches_bmp_by_signature() ? 0 : 1;
 }
