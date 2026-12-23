@@ -50,6 +50,7 @@ CMake is the single approved build system for new SensitiveX modules. Waf is not
 | TextureDecoder | Indexed palette conversion to CPU-side RGBA8 pixels | Source and tests added |
 | Texture Editor Core | RGBA document, edit buffer, pixel operations, undo/redo | Source and tests added |
 | Brush Engine | Circular/square stamps, opacity, eraser, atomic undo step | Source and tests added |
+| Brush Engine | Circular/square stamps, opacity, eraser, atomic undo step | Source and tests added |
 | Sequence reader | Sequence and animation data | Planned |
 
 **Validation note:** CMake targets and CTest entries are registered, but a complete local CMake build and test run has not yet been verified.
