@@ -4,13 +4,18 @@ import android.app.Activity;
 import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ScaleGestureDetector;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -41,6 +46,10 @@ public final class MainActivity extends Activity {
 
     private static native String nativeGetVersion();
     private native String nativeLoadModel(byte[] modelBytes);
+    private native int[] nativeRenderModel(int width, int height);
+    private native void nativeOrbit(float yawDelta, float pitchDelta);
+    private native void nativeZoom(float factor);
+    private ModelViewport modelViewport;
 
     private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
     private TextView status;
@@ -94,17 +103,8 @@ public final class MainActivity extends Activity {
         viewer.setPadding(dp(18), dp(26), dp(18), dp(26));
         viewer.setBackground(shape(PANEL, 22));
 
-        TextView viewportIcon = label("◇", 58, ACCENT, false);
-        viewportIcon.setGravity(Gravity.CENTER);
-        viewer.addView(viewportIcon);
-
-        TextView viewportTitle = label("Перегляд моделі", 18, TEXT, true);
-        viewportTitle.setGravity(Gravity.CENTER);
-        viewer.addView(viewportTitle, margins(0, 6, 0, 5));
-
-        TextView viewportHint = label("Відкрийте GoldSrc .MDL, щоб почати роботу", 12, MUTED, false);
-        viewportHint.setGravity(Gravity.CENTER);
-        viewer.addView(viewportHint);
+        modelViewport = new ModelViewport();
+        viewer.addView(modelViewport, new LinearLayout.LayoutParams(-1, dp(300)));
 
         TextView viewportTag = label("3D VIEWPORT", 10, ACCENT, true);
         viewportTag.setLetterSpacing(0.14f);
@@ -166,6 +166,66 @@ public final class MainActivity extends Activity {
         root.addView(footer, margins(0, 18, 0, 0));
 
         setContentView(scroll);
+    }
+
+
+    private final class ModelViewport extends View {
+        private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+        private final ScaleGestureDetector scaleDetector;
+        private Bitmap frame;
+        private float lastX, lastY;
+        private boolean dragging;
+
+        ModelViewport() {
+            super(MainActivity.this);
+            setBackground(shape(BG, 16));
+            scaleDetector = new ScaleGestureDetector(MainActivity.this,
+                    new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                        @Override public boolean onScale(ScaleGestureDetector detector) {
+                            nativeZoom(1.0f / detector.getScaleFactor());
+                            invalidate();
+                            return true;
+                        }
+                    });
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            int w = Math.max(1, Math.min(640, getWidth()));
+            int h = Math.max(1, Math.min(640, getHeight()));
+            int[] pixels = nativeRenderModel(w, h);
+            if (pixels == null || pixels.length != w * h) {
+                paint.setColor(MUTED);
+                paint.setTextAlign(Paint.Align.CENTER);
+                paint.setTextSize(dp(14));
+                canvas.drawText("Відкрийте GoldSrc .MDL", getWidth()/2f, getHeight()/2f, paint);
+                paint.setTextSize(dp(10));
+                canvas.drawText("3D-перегляд з'явиться тут", getWidth()/2f, getHeight()/2f+dp(24), paint);
+                return;
+            }
+            if (frame == null || frame.getWidth()!=w || frame.getHeight()!=h)
+                frame = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            frame.setPixels(pixels, 0, w, 0, 0, w, h);
+            canvas.drawBitmap(frame, null, new android.graphics.Rect(0,0,getWidth(),getHeight()), paint);
+        }
+
+        @Override public boolean onTouchEvent(MotionEvent event) {
+            scaleDetector.onTouchEvent(event);
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    lastX=event.getX(); lastY=event.getY(); dragging=true; return true;
+                case MotionEvent.ACTION_MOVE:
+                    if (dragging && event.getPointerCount()==1 && !scaleDetector.isInProgress()) {
+                        nativeOrbit((event.getX()-lastX)*0.55f, (event.getY()-lastY)*0.45f);
+                        invalidate();
+                    }
+                    lastX=event.getX(); lastY=event.getY(); return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    dragging=false; return true;
+                default: return true;
+            }
+        }
     }
 
     private LinearLayout card() {
@@ -259,6 +319,7 @@ public final class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     status.setText(result);
                     fileDetails.setText("GoldSrc MDL • " + (bytes.length / 1024) + " КБ");
+                    modelViewport.invalidate();
                     openButton.setEnabled(true);
                     openButton.setText("＋   Відкрити інший MDL-файл");
                 });
