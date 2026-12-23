@@ -22,29 +22,18 @@ target_include_directories(sx_foundation
         ${CMAKE_CURRENT_SOURCE_DIR}/engine
 )
 
-add_executable(test_foundation
-    tests/foundation/test_foundation.cpp
-)
+add_executable(test_foundation tests/foundation/test_foundation.cpp)
+target_link_libraries(test_foundation PRIVATE sx_foundation)
 
-target_link_libraries(test_foundation
-    PRIVATE
-        sx_foundation
-)
-
-add_executable(test_byte_reader
-    tests/foundation/test_byte_reader.cpp
-)
-
-target_link_libraries(test_byte_reader
-    PRIVATE
-        sx_foundation
-)
+add_executable(test_byte_reader tests/foundation/test_byte_reader.cpp)
+target_link_libraries(test_byte_reader PRIVATE sx_foundation)
 
 add_library(sx_model STATIC
     engine/model/studio_header.cpp
     engine/model/section_directory.cpp
     engine/model/section_reader.cpp
     engine/model/bone_hierarchy_validator.cpp
+    engine/model/body_part_reader.cpp
 )
 
 target_include_directories(sx_model
@@ -52,46 +41,22 @@ target_include_directories(sx_model
         ${CMAKE_CURRENT_SOURCE_DIR}/engine
 )
 
-target_link_libraries(sx_model
-    PUBLIC
-        sx_foundation
-)
+target_link_libraries(sx_model PUBLIC sx_foundation)
 
-add_executable(test_studio_header
-    tests/model/test_studio_header.cpp
-)
+add_executable(test_studio_header tests/model/test_studio_header.cpp)
+target_link_libraries(test_studio_header PRIVATE sx_model)
 
-target_link_libraries(test_studio_header
-    PRIVATE
-        sx_model
-)
+add_executable(test_section_directory tests/model/test_section_directory.cpp)
+target_link_libraries(test_section_directory PRIVATE sx_model)
 
-add_executable(test_section_directory
-    tests/model/test_section_directory.cpp
-)
+add_executable(test_section_reader tests/model/test_section_reader.cpp)
+target_link_libraries(test_section_reader PRIVATE sx_model)
 
-target_link_libraries(test_section_directory
-    PRIVATE
-        sx_model
-)
+add_executable(test_bone_hierarchy_validator tests/model/test_bone_hierarchy_validator.cpp)
+target_link_libraries(test_bone_hierarchy_validator PRIVATE sx_model)
 
-add_executable(test_section_reader
-    tests/model/test_section_reader.cpp
-)
-
-target_link_libraries(test_section_reader
-    PRIVATE
-        sx_model
-)
-
-add_executable(test_bone_hierarchy_validator
-    tests/model/test_bone_hierarchy_validator.cpp
-)
-
-target_link_libraries(test_bone_hierarchy_validator
-    PRIVATE
-        sx_model
-)
+add_executable(test_body_part_reader tests/model/test_body_part_reader.cpp)
+target_link_libraries(test_body_part_reader PRIVATE sx_model)
 
 if(BUILD_TESTING)
     add_test(NAME foundation.basic COMMAND test_foundation)
@@ -100,4 +65,5 @@ if(BUILD_TESTING)
     add_test(NAME model.section_directory COMMAND test_section_directory)
     add_test(NAME model.section_reader COMMAND test_section_reader)
     add_test(NAME model.bone_hierarchy_validator COMMAND test_bone_hierarchy_validator)
+    add_test(NAME model.body_part_reader COMMAND test_body_part_reader)
 endif()
