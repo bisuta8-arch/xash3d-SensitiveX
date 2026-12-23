@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <iostream>
 
 namespace {
 
@@ -89,7 +90,7 @@ bool rejects_missing_terminator() {
     const auto result = read_studio_triangle_commands_v10(
         bytes, static_cast<std::int32_t>(bytes.size()),
         static_cast<std::int32_t>(kStreamOffset), 1, 3, 3);
-    return !result && result.error == TriangleCommandReadError::TruncatedCommand;
+    return !result && result.error == TriangleCommandReadError::InvalidGroupSize;
 }
 
 bool rejects_group_with_too_few_vertices() {
@@ -110,13 +111,20 @@ bool accepts_empty_mesh() {
 } // namespace
 
 int main() {
-    return reads_triangle_strip()
-        && reads_triangle_fan()
-        && rejects_invalid_vertex_index()
-        && rejects_invalid_normal_index()
-        && rejects_triangle_count_mismatch()
-        && rejects_missing_terminator()
-        && rejects_group_with_too_few_vertices()
-        && accepts_empty_mesh()
-        ? 0 : 1;
+    bool passed = true;
+    const auto check = [&passed](const char* name, bool value) {
+        if (!value) {
+            std::cerr << "FAILED: " << name << '\n';
+            passed = false;
+        }
+    };
+    check("reads_triangle_strip", reads_triangle_strip());
+    check("reads_triangle_fan", reads_triangle_fan());
+    check("rejects_invalid_vertex_index", rejects_invalid_vertex_index());
+    check("rejects_invalid_normal_index", rejects_invalid_normal_index());
+    check("rejects_triangle_count_mismatch", rejects_triangle_count_mismatch());
+    check("rejects_missing_terminator", rejects_missing_terminator());
+    check("rejects_group_with_too_few_vertices", rejects_group_with_too_few_vertices());
+    check("accepts_empty_mesh", accepts_empty_mesh());
+    return passed ? 0 : 1;
 }

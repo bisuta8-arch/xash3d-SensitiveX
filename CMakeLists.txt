@@ -68,6 +68,8 @@ add_library(sx_model STATIC
     engine/model/geometry_assembler.cpp
     engine/model/texture_reader.cpp
     engine/model/texture_decoder.cpp
+    engine/model/skin_family_reader.cpp
+    engine/model/skin_family_selection.cpp
 )
 
 target_include_directories(sx_model
@@ -76,6 +78,46 @@ target_include_directories(sx_model
 )
 
 target_link_libraries(sx_model PUBLIC sx_foundation)
+
+add_library(sx_palette STATIC
+    engine/palette/goldsrc_palette.cpp
+    engine/palette/palette_manager.cpp
+    engine/palette/studio_texture_palette_adapter.cpp
+    engine/palette/studio_texture_palette_session.cpp
+)
+
+target_include_directories(sx_palette
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine
+)
+
+target_link_libraries(sx_palette PUBLIC sx_model)
+
+add_library(sx_document STATIC
+    engine/model/studio_model_document.cpp
+    engine/model/studio_orbit_camera.cpp
+    engine/model/studio_software_renderer.cpp
+)
+
+target_include_directories(sx_document
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine
+)
+
+target_link_libraries(sx_document PUBLIC sx_palette)
+
+add_executable(test_palette_manager tests/palette/test_palette_manager.cpp)
+target_link_libraries(test_palette_manager PRIVATE sx_palette)
+
+add_executable(test_studio_texture_palette_adapter
+    tests/palette/test_studio_texture_palette_adapter.cpp
+)
+target_link_libraries(test_studio_texture_palette_adapter PRIVATE sx_palette)
+
+add_executable(test_studio_texture_palette_session
+    tests/palette/test_studio_texture_palette_session.cpp
+)
+target_link_libraries(test_studio_texture_palette_session PRIVATE sx_palette)
 
 add_executable(test_studio_header tests/model/test_studio_header.cpp)
 target_link_libraries(test_studio_header PRIVATE sx_model)
@@ -116,6 +158,21 @@ target_link_libraries(test_texture_reader PRIVATE sx_model)
 add_executable(test_texture_decoder tests/model/test_texture_decoder.cpp)
 target_link_libraries(test_texture_decoder PRIVATE sx_model)
 
+add_executable(test_skin_family_reader tests/model/test_skin_family_reader.cpp)
+target_link_libraries(test_skin_family_reader PRIVATE sx_model)
+
+add_executable(test_skin_family_selection tests/model/test_skin_family_selection.cpp)
+target_link_libraries(test_skin_family_selection PRIVATE sx_model)
+
+add_executable(test_studio_model_document tests/model/test_studio_model_document.cpp)
+target_link_libraries(test_studio_model_document PRIVATE sx_document)
+
+add_executable(test_studio_orbit_camera tests/model/test_studio_orbit_camera.cpp)
+target_link_libraries(test_studio_orbit_camera PRIVATE sx_document)
+
+add_executable(test_studio_software_renderer tests/model/test_studio_software_renderer.cpp)
+target_link_libraries(test_studio_software_renderer PRIVATE sx_document)
+
 if(BUILD_TESTING)
     add_test(NAME texture.edit_buffer COMMAND test_texture_edit_buffer)
     add_test(NAME texture.brush_engine COMMAND test_brush_engine)
@@ -136,4 +193,12 @@ if(BUILD_TESTING)
     add_test(NAME model.geometry_assembler COMMAND test_geometry_assembler)
     add_test(NAME model.texture_reader COMMAND test_texture_reader)
     add_test(NAME model.texture_decoder COMMAND test_texture_decoder)
+    add_test(NAME model.skin_family_reader COMMAND test_skin_family_reader)
+    add_test(NAME model.skin_family_selection COMMAND test_skin_family_selection)
+    add_test(NAME model.studio_model_document COMMAND test_studio_model_document)
+    add_test(NAME model.studio_orbit_camera COMMAND test_studio_orbit_camera)
+    add_test(NAME model.studio_software_renderer COMMAND test_studio_software_renderer)
+    add_test(NAME palette.manager COMMAND test_palette_manager)
+    add_test(NAME palette.studio_texture_adapter COMMAND test_studio_texture_palette_adapter)
+    add_test(NAME palette.studio_texture_session COMMAND test_studio_texture_palette_session)
 endif()

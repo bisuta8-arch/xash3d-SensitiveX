@@ -45,8 +45,9 @@ TextureEditError BrushEngine::paint_stamp(TextureEditBuffer& target,
                 const auto x = left + bx;
                 if (x < 0 || x >= target.width()) continue;
                 if (settings.shape == BrushShape::Circle) {
-                    const double dx = (static_cast<double>(bx) + 0.5) - radius;
-                    const double dy = (static_cast<double>(by) + 0.5) - radius;
+                    const double stamp_center = static_cast<double>(diameter) / 2.0;
+                    const double dx = (static_cast<double>(bx) + 0.5) - stamp_center;
+                    const double dy = (static_cast<double>(by) + 0.5) - stamp_center;
                     if (dx * dx + dy * dy > radius_sq) continue;
                 }
                 if (selection && selection->has_selection()

@@ -1,0 +1,31 @@
+name: SensitiveX CMake CI
+
+on:
+  push:
+    branches:
+      - feature/palette-core-cmake
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up CMake
+        uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: 3.25.0
+
+      - name: Configure
+        run: cmake --preset default
+
+      - name: Build
+        run: cmake --build --preset default --parallel 2
+
+      - name: Test
+        run: ctest --preset default
