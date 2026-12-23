@@ -16,6 +16,7 @@ struct StudioModelDocument::State
     std::vector<std::byte> source_bytes;
     StudioHeaderV10 header{};
     std::vector<StudioTextureV10> textures;
+    SkinFamilyReadResult skin_families;
     sx::palette::StudioTexturePaletteSession palette_session;
 };
 
@@ -39,6 +40,16 @@ StudioModelDocumentError StudioModelDocument::load(
         const auto directory = build_section_directory(next->header);
         if (!directory)
             return StudioModelDocumentError::SectionDirectoryFailed;
+
+        auto skin_result = read_studio_skin_families_v10(
+            next->source_bytes, next->header);
+        if (!skin_result)
+        {
+            return skin_result.error == SkinFamilyReadError::AllocationFailure
+                ? StudioModelDocumentError::AllocationFailure
+                : StudioModelDocumentError::SkinFamilyReadFailed;
+        }
+        next->skin_families = std::move(skin_result);
 
         auto texture_result = read_studio_textures_v10(
             next->source_bytes,
@@ -96,6 +107,11 @@ const StudioHeaderV10* StudioModelDocument::header() const noexcept
 const std::vector<StudioTextureV10>* StudioModelDocument::textures() const noexcept
 {
     return state_ ? &state_->textures : nullptr;
+}
+
+const SkinFamilyReadResult* StudioModelDocument::skin_families() const noexcept
+{
+    return state_ ? &state_->skin_families : nullptr;
 }
 
 std::span<const std::byte> StudioModelDocument::source_file_bytes() const noexcept
