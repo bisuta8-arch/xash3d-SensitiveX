@@ -19,18 +19,21 @@ TextureReadResult read_studio_textures_v10(std::span<const std::byte> file_data,
     std::int32_t declared_file_length, const StudioHeaderV10& header,
     const SectionDirectory& directory) {
     TextureReadResult result{};
-    if (!directory) { result.error=TextureReadError::InvalidDirectory; return result; }
+    if (!directory || directory.section_count>directory.sections.size()) {
+        result.error=TextureReadError::InvalidDirectory; return result;
+    }
+    if (header.num_textures<0) { result.error=TextureReadError::InvalidDirectory; return result; }
     if (declared_file_length < static_cast<std::int32_t>(kStudioHeaderV10Size)) {
         result.error=TextureReadError::InvalidFileLength; return result;
     }
     const auto file_length=static_cast<std::uint64_t>(declared_file_length);
     if (file_length>file_data.size()) { result.error=TextureReadError::FileTooSmall; return result; }
     const auto* range=find_texture_range(directory);
-    if (!range || header.num_textures==0) {
-        if (header.num_textures==0) return result;
+    if (header.num_textures==0) return result;
+    if (!range) {
         result.error=TextureReadError::MissingTextureSection; return result;
     }
-    if (header.num_textures<0 || range->count!=static_cast<std::uint64_t>(header.num_textures)
+    if (range->offset<kStudioHeaderV10Size || range->count!=static_cast<std::uint64_t>(header.num_textures)
         || range->offset>file_length || range->size>file_length-range->offset
         || range->size!=static_cast<std::uint64_t>(header.num_textures)*kStudioTextureV10Size) {
         result.error=TextureReadError::InvalidDirectory; return result;
