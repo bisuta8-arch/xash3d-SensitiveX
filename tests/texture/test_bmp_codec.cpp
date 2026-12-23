@@ -1,5 +1,7 @@
 #include "texture/bmp_codec.hpp"
 
+#include <utility>
+
 using namespace sx::texture;
 
 namespace {
