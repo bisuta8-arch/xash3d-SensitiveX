@@ -4,7 +4,7 @@
 
 ## Scope
 
-The first SectionReader stage decodes the fixed-size `mstudiobone_t` array from a validated SectionDirectory. It does not yet decode body parts, submodels, meshes, vertices, normals, or animation records.
+The first SectionReader stage decodes the fixed-size `mstudiobone_t` array from a validated SectionDirectory. Body-part descriptors are handled by the separate **BodyPartReader**.
 
 ## Bone record layout
 
@@ -18,19 +18,14 @@ The first SectionReader stage decodes the fixed-size `mstudiobone_t` array from 
 | scale | float32[6] | 24 bytes |
 | **Total** | | **112 bytes** |
 
-The name width is verified against the upstream FWGS studio format definition (MAXSTUDIONAME = 32). SensitiveX reads each field explicitly through Foundation ByteReader; it does not cast file bytes to a native C++ structure.
-
 ## Validation
 
-- Requires a valid directory and a section count within the fixed directory capacity.
-- Requires the declared file length to fit the supplied byte span.
-- Requires the bone range count to match the header count.
-- Rechecks the bone range byte size and actual input-buffer bounds.
-- Validates parent indices: -1 means no parent; other values must refer to an existing bone and cannot refer to the same bone.
-- Validates controller references: -1 means no controller; other values must refer to an existing controller.
-- Longer parent cycles are checked by the separate **BoneHierarchyValidator** after records have been decoded.
-- Finite transform-value validation remains future semantic-validation work.
-- Does not modify the input buffer.
+- Checks the directory and declared file bounds.
+- Requires the bone range count and size to match the header.
+- Validates parent and bone-controller indices.
+- Longer parent cycles are checked by BoneHierarchyValidator.
+- Finite transform-value validation remains future work.
+- Reads fields explicitly through ByteReader and does not modify input bytes.
 
 ## API
 
@@ -38,12 +33,8 @@ The name width is verified against the upstream FWGS studio format definition (M
 
 ## Tests
 
-The initial fixture tests cover one valid root bone and decoded fields, invalid parent index, invalid controller index, a buffer shorter than the declared file length, inconsistent section range metadata, and an empty bone list.
-
-The separate BoneHierarchyValidator tests cover empty and multiple-root hierarchies, parent-before-child ordering, invalid parent references, and short and longer cycles.
+Fixture tests cover valid decoding, invalid parent and controller indices, short input, inconsistent directory metadata, and an empty bone list. Separate hierarchy tests cover roots, traversal ordering, and cycles.
 
 ## Next work
 
-1. Decode body-part records and their nested submodel arrays.
-2. Decode submodel mesh, vertex, and normal metadata.
-3. Add generated fixtures for nested offsets and malformed references.
+BodyPartReader now handles top-level body-part records and checks nested SubModel array bounds. The next parser stage is decoding those SubModel records.
