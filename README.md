@@ -219,10 +219,10 @@ Upstream changes will not be merged automatically. SensitiveX-specific architect
 
 ## Current Priorities
 
-1. Maintain the CMake build configuration and verify C++20 compiler support on supported desktop toolchains.
-2. Implement and test the smallest required Foundation interfaces.
-3. Implement the Binary Reader and its malformed-input tests.
-4. Build the GoldSrc MDL v10 header parser and validator.
+1. Build the CMake project and run the Foundation and ByteReader tests on supported desktop toolchains.
+2. Verify the GoldSrc MDL v10 header layout against the selected primary references and test fixtures.
+3. Implement the field-by-field MDL header reader and validator.
+4. Add checked range and count validation for top-level model sections.
 5. Expand model, texture, and animation parsing before starting the Model Viewer.
 
 ## License
