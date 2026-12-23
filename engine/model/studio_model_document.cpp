@@ -127,7 +127,7 @@ StudioModelDocumentError StudioModelDocument::load(std::span<const std::byte> fi
             for (const auto& mesh : sub_meshes) {
                 auto commands = read_studio_triangle_commands_v10(
                     next->source_bytes, next->header.length, mesh.triangle_index,
-                    mesh.num_triangles, sub_model.num_vertices, mesh.num_normals);
+                    mesh.num_triangles, sub_model.num_vertices, sub_model.num_normals);
                 if (!commands)
                     return commands.error == TriangleCommandReadError::AllocationFailure
                         ? StudioModelDocumentError::AllocationFailure
