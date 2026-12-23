@@ -1,0 +1,27 @@
+diff --git a/ref/common/ref_light.c b/ref/common/ref_light.c
+index 188195b574e663fe72f6e6564847a506e1550895..0000000000000000000000000000000000000000 100644
+--- a/ref/common/ref_light.c
++++ b/ref/common/ref_light.c
+@@ -19,6 +19,7 @@
+ 
+ CVAR_DEFINE_AUTO( r_dlight_virtual_radius, "3", FCVAR_GLCONFIG, "increase dlight radius virtually by this amount" );
+ CVAR_DEFINE_AUTO( r_lighting_extended, "1", FCVAR_GLCONFIG, "allow to get lighting from world and bmodels" );
++CVAR_DEFINE_AUTO( gl_overbright_studio, "0", FCVAR_GLCONFIG, "use extended lighting limits for studio models" );
+ 
+ /*
+ ==================
+@@ -489,8 +490,13 @@ void R_EntityDynamicLight( cl_entity_t *ent, alight_t *plight, qboolean draw_wor
+ 	if( plight->ambientlight > 128 )
+ 		plight->ambientlight = 128;
+ 
+-	if( plight->ambientlight + plight->shadelight > 255 )
+-		plight->shadelight = 255 - plight->ambientlight;
++	float maxLight = 255.0f;
++	if( ent->model->type == mod_studio && !gl_overbright_studio.value )
++		maxLight = 192.0f;
++
++	if( plight->ambientlight + plight->shadelight > maxLight )
++		plight->shadelight = maxLight - plight->ambientlight;
+ 
+ 	VectorNormalize2( lightDir, plight->plightvec );
+ }
