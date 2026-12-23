@@ -1,5 +1,6 @@
 #include "model/section_reader.hpp"
 #include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 namespace {
