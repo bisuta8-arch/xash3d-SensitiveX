@@ -10,14 +10,18 @@ StudioBoneReadResult read_studio_bones_v10(
 {
  StudioBoneReadResult result{};
  if (!directory) { result.error=SectionReadError::InvalidDirectory; return result; }
- if (header.length < 0 || static_cast<std::size_t>(header.length) > file_data.size()) {
+ if (header.length < static_cast<std::int32_t>(kStudioHeaderV10Size)
+  || static_cast<std::size_t>(header.length) > file_data.size()) {
   result.error=SectionReadError::FileTooSmall; return result;
  }
  const SectionRange* bone_range=nullptr;
  for (std::size_t i=0;i<directory.section_count;++i) {
   if (directory.sections[i].kind==SectionKind::Bones) { bone_range=&directory.sections[i]; break; }
  }
- if (header.num_bones==0) return result;
+ if (header.num_bones==0) {
+  if (bone_range!=nullptr && bone_range->count!=0) result.error=SectionReadError::InvalidDirectory;
+  return result;
+ }
  if (bone_range==nullptr) { result.error=SectionReadError::MissingBoneSection; return result; }
  if (bone_range->count!=static_cast<std::uint64_t>(header.num_bones)
   || bone_range->size!=bone_range->count*kStudioBoneV10Size
@@ -26,7 +30,7 @@ StudioBoneReadResult read_studio_bones_v10(
   result.error=SectionReadError::InvalidDirectory; return result;
  }
  try { result.bones.reserve(static_cast<std::size_t>(bone_range->count)); }
- catch (const std::bad_alloc&) { result.error=SectionReadError::FileTooSmall; return result; }
+ catch (const std::bad_alloc&) { result.error=SectionReadError::AllocationFailure; return result; }
  sx::foundation::ByteReader reader{file_data};
  if (!reader.seek(static_cast<std::size_t>(bone_range->offset))) {
   result.error=SectionReadError::InvalidDirectory; return result;
