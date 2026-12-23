@@ -25,6 +25,12 @@ struct StudioModelBoundsV10 {
     StudioVector3V10 maximum{};
 };
 
+struct StudioModelFrameV10 {
+    StudioVector3V10 target{};
+    float radius{};
+    float camera_distance{};
+};
+
 struct StudioRenderBatchV10 {
     std::size_t mesh_index{};
     std::size_t first_triangle{};
@@ -82,6 +88,8 @@ public:
     [[nodiscard]] std::optional<StudioRenderBatchViewV10> render_batch_view(
         std::size_t batch_index) const noexcept;
     [[nodiscard]] std::optional<StudioModelBoundsV10> bounds() const noexcept;
+    [[nodiscard]] std::optional<StudioModelFrameV10> frame_parameters(
+        float vertical_fov_degrees = 45.0f, float margin = 1.2f) const noexcept;
     [[nodiscard]] bool select_skin_family(std::size_t family_index) noexcept;
     [[nodiscard]] std::size_t selected_skin_family() const noexcept;
     [[nodiscard]] std::optional<std::uint16_t> texture_slot_for_skin_reference(
