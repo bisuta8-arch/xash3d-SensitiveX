@@ -7,7 +7,7 @@
 namespace sx::model {
 enum class SectionReadError : std::uint8_t {
  None = 0, MissingBoneSection, InvalidDirectory, FileTooSmall, TruncatedRecord,
- InvalidBoneParent, InvalidBoneController
+ InvalidBoneParent, InvalidBoneController, AllocationFailure
 };
 struct StudioBoneReadResult {
  std::vector<StudioBoneV10> bones{};
