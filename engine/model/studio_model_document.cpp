@@ -15,6 +15,7 @@
 #include <cmath>
 #include <limits>
 #include <new>
+#include <cmath>
 #include <stdexcept>
 #include <utility>
 
@@ -280,6 +281,35 @@ std::optional<StudioModelBoundsV10> StudioModelDocument::bounds() const noexcept
             include(vertex.position);
 
     return has_vertex ? std::optional<StudioModelBoundsV10>{result} : std::nullopt;
+}
+
+std::optional<StudioModelFrameV10> StudioModelDocument::frame_parameters(
+    float vertical_fov_degrees, float margin) const noexcept {
+    if (!std::isfinite(vertical_fov_degrees) || vertical_fov_degrees <= 0.0f
+        || vertical_fov_degrees >= 179.0f || !std::isfinite(margin) || margin < 1.0f)
+        return std::nullopt;
+
+    const auto model_bounds = bounds();
+    if (!model_bounds) return std::nullopt;
+
+    StudioModelFrameV10 frame{};
+    frame.target.x = (model_bounds->minimum.x + model_bounds->maximum.x) * 0.5f;
+    frame.target.y = (model_bounds->minimum.y + model_bounds->maximum.y) * 0.5f;
+    frame.target.z = (model_bounds->minimum.z + model_bounds->maximum.z) * 0.5f;
+
+    const float dx = model_bounds->maximum.x - model_bounds->minimum.x;
+    const float dy = model_bounds->maximum.y - model_bounds->minimum.y;
+    const float dz = model_bounds->maximum.z - model_bounds->minimum.z;
+    frame.radius = 0.5f * std::sqrt(dx * dx + dy * dy + dz * dz);
+    const float half_fov_radians = vertical_fov_degrees
+        * 0.008726646259971648f;
+    const float sine = std::sin(half_fov_radians);
+    if (!std::isfinite(frame.radius) || !std::isfinite(sine) || sine <= 0.0f)
+        return std::nullopt;
+    frame.camera_distance = (frame.radius > 0.0f ? frame.radius : 1.0f)
+        * margin / sine;
+    if (!std::isfinite(frame.camera_distance)) return std::nullopt;
+    return frame;
 }
 
 bool StudioModelDocument::select_skin_family(std::size_t family_index) noexcept {
