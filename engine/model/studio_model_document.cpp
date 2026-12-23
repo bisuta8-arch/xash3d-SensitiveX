@@ -1,21 +1,23 @@
 #include "model/studio_model_document.hpp"
 
-#include "model/section_directory.hpp"
 #include "model/body_part_reader.hpp"
-#include "model/sub_model_reader.hpp"
+#include "model/geometry_assembler.hpp"
 #include "model/mesh_reader.hpp"
+#include "model/normal_reader.hpp"
+#include "model/section_directory.hpp"
+#include "model/sub_model_reader.hpp"
 #include "model/texture_reader.hpp"
+#include "model/triangle_command_reader.hpp"
+#include "model/vertex_reader.hpp"
 #include "palette/studio_texture_palette_session.hpp"
 
 #include <new>
 #include <stdexcept>
 #include <utility>
 
-namespace sx::model
-{
+namespace sx::model {
 
-struct StudioModelDocument::State
-{
+struct StudioModelDocument::State {
     std::vector<std::byte> source_bytes;
     StudioHeaderV10 header{};
     std::vector<StudioTextureV10> textures;
@@ -23,6 +25,7 @@ struct StudioModelDocument::State
     std::vector<StudioBodyPartV10> body_parts;
     std::vector<StudioSubModelV10> sub_models;
     std::vector<StudioMeshV10> meshes;
+    std::vector<StudioTriangleV10> triangles;
     SkinFamilySelection skin_family_selection;
     sx::palette::StudioTexturePaletteSession palette_session;
 };
@@ -30,23 +33,17 @@ struct StudioModelDocument::State
 StudioModelDocument::StudioModelDocument() = default;
 StudioModelDocument::~StudioModelDocument() = default;
 
-StudioModelDocumentError StudioModelDocument::load(
-    std::span<const std::byte> file_data)
-{
-    try
-    {
+StudioModelDocumentError StudioModelDocument::load(std::span<const std::byte> file_data) {
+    try {
         auto next = std::make_unique<State>();
         next->source_bytes.assign(file_data.begin(), file_data.end());
 
         const auto header_result = read_studio_header_v10(next->source_bytes);
-        if (!header_result)
-            return StudioModelDocumentError::HeaderReadFailed;
-
+        if (!header_result) return StudioModelDocumentError::HeaderReadFailed;
         next->header = header_result.header;
 
         const auto directory = build_section_directory(next->header);
-        if (!directory)
-            return StudioModelDocumentError::SectionDirectoryFailed;
+        if (!directory) return StudioModelDocumentError::SectionDirectoryFailed;
 
         const auto body_part_result = read_studio_body_parts_v10(
             next->source_bytes, next->header, directory);
@@ -65,141 +62,142 @@ StudioModelDocumentError StudioModelDocument::load(
         next->sub_models = std::move(sub_model_result.sub_models);
 
         const auto mesh_result = read_studio_meshes_v10(
-            next->source_bytes, next->header.length,
-            next->header.num_skin_refs, next->sub_models);
+            next->source_bytes, next->header.length, next->header.num_skin_refs,
+            next->sub_models);
         if (!mesh_result)
             return mesh_result.error == MeshReadError::AllocationFailure
                 ? StudioModelDocumentError::AllocationFailure
                 : StudioModelDocumentError::MeshReadFailed;
         next->meshes = std::move(mesh_result.meshes);
 
-        auto skin_result = read_studio_skin_families_v10(
-            next->source_bytes, next->header);
+        // Mesh records are flattened in the same submodel order as this cursor.
+        std::size_t mesh_base = 0;
+        for (const auto& sub_model : next->sub_models) {
+            const auto mesh_count = static_cast<std::size_t>(sub_model.num_meshes);
+            if (mesh_count > next->meshes.size() - mesh_base)
+                return StudioModelDocumentError::MeshReadFailed;
+
+            const auto vertices = read_studio_vertices_v10(
+                next->source_bytes, next->header.length, next->header.num_bones, sub_model);
+            if (!vertices)
+                return vertices.error == GeometryReadError::AllocationFailure
+                    ? StudioModelDocumentError::AllocationFailure
+                    : StudioModelDocumentError::VertexReadFailed;
+
+            const auto normals = read_studio_normals_v10(
+                next->source_bytes, next->header.length, next->header.num_bones, sub_model);
+            if (!normals)
+                return normals.error == GeometryReadError::AllocationFailure
+                    ? StudioModelDocumentError::AllocationFailure
+                    : StudioModelDocumentError::NormalReadFailed;
+
+            const auto sub_meshes = std::span<const StudioMeshV10>{next->meshes}.subspan(
+                mesh_base, mesh_count);
+            std::vector<TriangleCommandReadResult> command_streams;
+            command_streams.reserve(mesh_count);
+            for (const auto& mesh : sub_meshes) {
+                auto commands = read_studio_triangle_commands_v10(
+                    next->source_bytes, next->header.length, mesh.triangle_index,
+                    mesh.num_triangles, sub_model.num_vertices, sub_model.num_normals);
+                if (!commands)
+                    return commands.error == TriangleCommandReadError::AllocationFailure
+                        ? StudioModelDocumentError::AllocationFailure
+                        : StudioModelDocumentError::TriangleCommandReadFailed;
+                command_streams.push_back(std::move(commands));
+            }
+
+            auto assembled = assemble_studio_geometry_v10(
+                sub_meshes, vertices.vertices, normals.normals, command_streams);
+            if (!assembled)
+                return assembled.error == GeometryAssemblyError::AllocationFailure
+                    ? StudioModelDocumentError::AllocationFailure
+                    : StudioModelDocumentError::GeometryAssemblyFailed;
+
+            for (auto& triangle : assembled.triangles)
+                triangle.mesh_index += mesh_base;
+            next->triangles.insert(next->triangles.end(),
+                assembled.triangles.begin(), assembled.triangles.end());
+            mesh_base += mesh_count;
+        }
+
+        auto skin_result = read_studio_skin_families_v10(next->source_bytes, next->header);
         if (!skin_result)
-        {
             return skin_result.error == SkinFamilyReadError::AllocationFailure
                 ? StudioModelDocumentError::AllocationFailure
                 : StudioModelDocumentError::SkinFamilyReadFailed;
-        }
         next->skin_families = std::move(skin_result);
 
         auto texture_result = read_studio_textures_v10(
-            next->source_bytes,
-            next->header.length,
-            next->header,
-            directory);
-        if (!texture_result)
-            return StudioModelDocumentError::TextureReadFailed;
-
+            next->source_bytes, next->header.length, next->header, directory);
+        if (!texture_result) return StudioModelDocumentError::TextureReadFailed;
         next->textures = std::move(texture_result.textures);
         if (!next->palette_session.bind(next->textures))
             return StudioModelDocumentError::PaletteBindingFailed;
 
         state_ = std::move(next);
         return StudioModelDocumentError::None;
-    }
-    catch (const std::bad_alloc&)
-    {
+    } catch (const std::bad_alloc&) {
         return StudioModelDocumentError::AllocationFailure;
-    }
-    catch (const std::length_error&)
-    {
+    } catch (const std::length_error&) {
         return StudioModelDocumentError::AllocationFailure;
     }
 }
 
-void StudioModelDocument::close() noexcept
-{
-    state_.reset();
-}
+void StudioModelDocument::close() noexcept { state_.reset(); }
+bool StudioModelDocument::is_loaded() const noexcept { return state_ != nullptr; }
 
-bool StudioModelDocument::is_loaded() const noexcept
-{
-    return state_ != nullptr;
-}
-
-bool StudioModelDocument::is_dirty() const noexcept
-{
-    if (!state_)
-        return false;
-
+bool StudioModelDocument::is_dirty() const noexcept {
+    if (!state_) return false;
     for (std::size_t i = 0; i < state_->textures.size(); ++i)
-    {
-        if (state_->palette_session.is_modified(i))
-            return true;
-    }
+        if (state_->palette_session.is_modified(i)) return true;
     return false;
 }
 
-const StudioHeaderV10* StudioModelDocument::header() const noexcept
-{
+const StudioHeaderV10* StudioModelDocument::header() const noexcept {
     return state_ ? &state_->header : nullptr;
 }
-
-const std::vector<StudioTextureV10>* StudioModelDocument::textures() const noexcept
-{
+const std::vector<StudioTextureV10>* StudioModelDocument::textures() const noexcept {
     return state_ ? &state_->textures : nullptr;
 }
-
-const SkinFamilyReadResult* StudioModelDocument::skin_families() const noexcept
-{
+const SkinFamilyReadResult* StudioModelDocument::skin_families() const noexcept {
     return state_ ? &state_->skin_families : nullptr;
 }
-
-const std::vector<StudioBodyPartV10>* StudioModelDocument::body_parts() const noexcept
-{
+const std::vector<StudioBodyPartV10>* StudioModelDocument::body_parts() const noexcept {
     return state_ ? &state_->body_parts : nullptr;
 }
-
-const std::vector<StudioSubModelV10>* StudioModelDocument::sub_models() const noexcept
-{
+const std::vector<StudioSubModelV10>* StudioModelDocument::sub_models() const noexcept {
     return state_ ? &state_->sub_models : nullptr;
 }
-
-const std::vector<StudioMeshV10>* StudioModelDocument::meshes() const noexcept
-{
+const std::vector<StudioMeshV10>* StudioModelDocument::meshes() const noexcept {
     return state_ ? &state_->meshes : nullptr;
 }
-
-bool StudioModelDocument::select_skin_family(std::size_t family_index) noexcept
-{
-    return state_ && state_->skin_family_selection.select(
-        state_->skin_families, family_index);
+const std::vector<StudioTriangleV10>* StudioModelDocument::triangles() const noexcept {
+    return state_ ? &state_->triangles : nullptr;
 }
 
-std::size_t StudioModelDocument::selected_skin_family() const noexcept
-{
+bool StudioModelDocument::select_skin_family(std::size_t family_index) noexcept {
+    return state_ && state_->skin_family_selection.select(state_->skin_families, family_index);
+}
+std::size_t StudioModelDocument::selected_skin_family() const noexcept {
     return state_ ? state_->skin_family_selection.selected_family() : 0;
 }
-
 std::optional<std::uint16_t> StudioModelDocument::texture_slot_for_skin_reference(
-    std::size_t skin_reference) const noexcept
-{
-    if (!state_)
-        return std::nullopt;
-    return state_->skin_family_selection.texture_slot(
-        state_->skin_families, skin_reference);
+    std::size_t skin_reference) const noexcept {
+    if (!state_) return std::nullopt;
+    return state_->skin_family_selection.texture_slot(state_->skin_families, skin_reference);
 }
-
 std::optional<std::uint16_t> StudioModelDocument::texture_slot_for_mesh(
-    std::size_t mesh_index) const noexcept
-{
-    if (!state_ || mesh_index >= state_->meshes.size())
-        return std::nullopt;
+    std::size_t mesh_index) const noexcept {
+    if (!state_ || mesh_index >= state_->meshes.size()) return std::nullopt;
     return state_->skin_family_selection.texture_slot(
         state_->skin_families,
         static_cast<std::size_t>(state_->meshes[mesh_index].skin_reference));
 }
-
-std::span<const std::byte> StudioModelDocument::source_file_bytes() const noexcept
-{
+std::span<const std::byte> StudioModelDocument::source_file_bytes() const noexcept {
     return state_ ? std::span<const std::byte>{state_->source_bytes}
                   : std::span<const std::byte>{};
 }
-
-sx::palette::StudioTexturePaletteSession*
-StudioModelDocument::palette_session() noexcept
-{
+sx::palette::StudioTexturePaletteSession* StudioModelDocument::palette_session() noexcept {
     return state_ ? &state_->palette_session : nullptr;
 }
 
